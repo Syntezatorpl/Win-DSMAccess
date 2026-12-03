@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/Syntezatorpl/Win-DSMAccess/security/advisories/new
+    about: Do not report security problems in a public issue. See SECURITY.md.
+  - name: User guide and keyboard shortcuts
+    url: https://github.com/Syntezatorpl/Win-DSMAccess/blob/main/docs/USER-GUIDE.md
+    about: How the modules work, in English. The Polish version is docs/USER-GUIDE.pl.md.

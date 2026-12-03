@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DsmAccess.Core", "DsmAccess.Core\DsmAccess.Core.csproj", "{5F9D0D58-B412-4AB8-A2CF-64AFF49E4DFC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DsmAccess.WinForms", "DsmAccess.WinForms\DsmAccess.WinForms.csproj", "{B35E47CB-39A2-4698-847B-E1DE18AFF6FE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DsmAccess.Tests", "DsmAccess.Tests\DsmAccess.Tests.csproj", "{83BBD326-83FE-4CAB-906B-4E506FBABEC3}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{5F9D0D58-B412-4AB8-A2CF-64AFF49E4DFC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5F9D0D58-B412-4AB8-A2CF-64AFF49E4DFC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5F9D0D58-B412-4AB8-A2CF-64AFF49E4DFC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5F9D0D58-B412-4AB8-A2CF-64AFF49E4DFC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B35E47CB-39A2-4698-847B-E1DE18AFF6FE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B35E47CB-39A2-4698-847B-E1DE18AFF6FE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B35E47CB-39A2-4698-847B-E1DE18AFF6FE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B35E47CB-39A2-4698-847B-E1DE18AFF6FE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{83BBD326-83FE-4CAB-906B-4E506FBABEC3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{83BBD326-83FE-4CAB-906B-4E506FBABEC3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{83BBD326-83FE-4CAB-906B-4E506FBABEC3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{83BBD326-83FE-4CAB-906B-4E506FBABEC3}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

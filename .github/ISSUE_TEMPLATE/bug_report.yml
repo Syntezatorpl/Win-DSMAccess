@@ -1,0 +1,57 @@
+name: Bug report
+description: Something does not work, is announced wrongly or cannot be reached with the keyboard.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include passwords, session IDs, device tokens, QuickConnect IDs or other details of your network.
+        Report security problems privately; see SECURITY.md.
+  - type: input
+    id: program-version
+    attributes:
+      label: Program version
+      description: The release you downloaded, or "Product version" on the Details tab of the properties of dsm-access.exe.
+    validations:
+      required: true
+  - type: input
+    id: screen-reader
+    attributes:
+      label: Screen reader and its version
+      description: NVDA, JAWS, Narrator or another one, with its version. Write "none" if you do not use one.
+    validations:
+      required: true
+  - type: input
+    id: windows-version
+    attributes:
+      label: Windows version
+      description: For example Windows 11 24H2 or Windows 10 22H2.
+    validations:
+      required: true
+  - type: input
+    id: dsm-version
+    attributes:
+      label: DSM version
+      description: As DSM shows it, for example DSM 7.2.2-72806 Update 2.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: The module, the window and the keys you pressed, step by step.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+      description: Quote the exact message, or what the screen reader said.
+    validations:
+      required: true

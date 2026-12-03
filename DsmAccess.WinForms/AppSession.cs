@@ -1,0 +1,147 @@
+using DsmAccess.Core.Administration;
+using DsmAccess.Core.FileStation;
+using DsmAccess.Core.Networking;
+using DsmAccess.Core.Operations;
+using DsmAccess.Core.Session;
+
+namespace DsmAccess.WinForms;
+
+/// <summary>An authenticated connection handed from the login form to the module hub.</summary>
+internal sealed class AppSession : IDisposable
+{
+    /// <summary>How long the end of the session waits for operations to record their outcome after their abort.</summary>
+    private static readonly TimeSpan OperationShutdownGrace = TimeSpan.FromSeconds(5);
+
+    /// <summary>Created on the UI thread (the login form).</summary>
+    public AppSession(CredentialStore store, DsmTransport transport, DsmAuthenticationService auth, NasConnectionTarget target, string account,
+        bool sessionStored)
+    {
+        Store = store;
+        Transport = transport;
+        Auth = auth;
+        Target = target;
+        Account = account;
+        SessionStored = sessionStored;
+        Expiry = new SessionExpiryCoordinator(transport);
+        OperationsUi = new OperationsUi(Operations, Notices);
+        UpgradeTracking = new DsmUpgradeTracking(transport, target);
+        UpgradeUi = new UpgradeTrackingUi(UpgradeTracking, Notices);
+    }
+
+    public CredentialStore Store { get; }
+    public DsmTransport Transport { get; }
+    public DsmAuthenticationService Auth { get; }
+    public NasConnectionTarget Target { get; }
+    public string Account { get; }
+
+    /// <summary>
+    /// The saved profile's name for this connection when there is one: the friendly NAS name in window titles and confirmations
+    /// (<see cref="SessionContext"/>). Null means no saved profile; the typed address or QuickConnect ID is used instead.
+    /// </summary>
+    public string? ProfileName { get; init; }
+
+    /// <summary>Which section each multi-section window showed last in this session (memory only).</summary>
+    public NavigationMemory Navigation { get; } = new();
+
+    /// <summary>True when "Zachowaj sesję po zamknięciu programu" stored this session; such a session survives exit and change of profile.</summary>
+    public bool SessionStored { get; }
+
+    /// <summary>Raises its event once when the NAS ends the session.</summary>
+    public SessionExpiryCoordinator Expiry { get; }
+
+    /// <summary>
+    /// Transfers and NAS tasks of this session: they belong to the session, not to the window that started them, so closing a
+    /// preview or a module does not cancel them.
+    /// </summary>
+    public OperationRegistry Operations { get; } = new();
+
+    /// <summary>The single File Station operation gate, shared by every File Station window of the session.</summary>
+    public FileOperationGate FileGate { get; } = new();
+
+    public OperationsUi OperationsUi { get; }
+
+    /// <summary>
+    /// The session's event history: every result, background completion, warning and failure recorded by its owner, readable in the
+    /// operation list (Ctrl+Shift+T) from every module window; memory only, ends with the session.
+    /// </summary>
+    public NoticeHistory Notices { get; } = new();
+
+    /// <summary>
+    /// The DSM update of this session: owned by the session like the operations above, so closing the Administration window does not
+    /// stop following it; the expectation outlives the session (the restart ends it) and the next sign-in to the same NAS checks the version.
+    /// </summary>
+    public DsmUpgradeTracking UpgradeTracking { get; }
+
+    /// <summary>Reports how a run of the DSM update ended, wherever the user is.</summary>
+    public UpgradeTrackingUi UpgradeUi { get; }
+
+    /// <summary>
+    /// Hyper Backup runs seen running in this session and the judged result of each one that ended: kept for the session (memory only),
+    /// so closing and reopening the Hyper Backup window keeps both and the results can be read later.
+    /// </summary>
+    public Core.HyperBackup.HyperBackupRunTracker HyperBackupRuns { get; } = new();
+
+    /// <summary>Set by the hub before it closes; <see cref="SessionEndReason.Exit"/> unless the user chose otherwise or the session expired.</summary>
+    public SessionEndReason EndReason { get; set; } = SessionEndReason.Exit;
+
+    public DsmCapabilities Capabilities => Transport.Capabilities;
+
+    /// <summary>
+    /// The certificate prompt of this session, set by <see cref="UseTrustPrompt"/> right after the sign-in; null before.
+    /// Ends with the session.
+    /// </summary>
+    public SessionTrustPrompt? TrustPrompt { get; private set; }
+
+    /// <summary>
+    /// Makes <paramref name="prompt"/> the certificate prompt of this session's transport (owned by the session from now on), in place of the
+    /// sign-in window's prompt, which that window released when it closed. Called on the UI thread before the hub opens.
+    /// </summary>
+    public void UseTrustPrompt(SessionTrustPrompt prompt)
+    {
+        ArgumentNullException.ThrowIfNull(prompt);
+        TrustPrompt = prompt;
+        if (Transport.TrustPolicy is { } policy)
+        {
+            policy.Prompt = prompt.AskAsync;
+        }
+    }
+
+    /// <summary>
+    /// The end of the session for its operations, before the logout: downloads and uploads are aborted (local files stay unchanged, the
+    /// file being uploaded may not arrive), NAS tasks are no longer followed and are not stopped. A DSM update is no longer followed (the
+    /// installation on the NAS goes on) and waits for the check after the next sign-in. Waits briefly for the outcomes.
+    /// </summary>
+    public void EndOperations()
+    {
+        // Certificate questions end first, so a request waiting for one is refused instead of keeping the end waiting,
+        // and the logout that follows never shows a dialog.
+        TrustPrompt?.End();
+        OperationsUi.Dispose();
+        UpgradeUi.Dispose();
+        Task.Run(() => Task.WhenAll(Operations.ShutdownAsync(OperationShutdownGrace), UpgradeTracking.EndAsync(OperationShutdownGrace)))
+            .GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Applies <see cref="SessionEndPolicy"/>; returns the result of deleting the stored session. <paramref name="expired"/> is the
+    /// expiry state taken before this call, so the logout answer itself cannot change the reason.
+    /// </summary>
+    public Task<SecretWrite> EndAsync(bool expired) =>
+        SessionEndPolicy.EndAsync(expired ? SessionEndReason.Expired : EndReason, SessionStored, Store, Auth, Account, Target);
+
+    public void Dispose()
+    {
+        if (TrustPrompt is { } prompt)
+        {
+            prompt.Dispose();
+            Transport.TrustPolicy?.ReleasePrompt(prompt);
+        }
+
+        OperationsUi.Dispose();
+        UpgradeUi.Dispose();
+        UpgradeTracking.Dispose();
+        Operations.Dispose();
+        Expiry.Dispose();
+        Transport.Dispose();
+    }
+}

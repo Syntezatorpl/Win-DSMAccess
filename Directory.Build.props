@@ -1,0 +1,28 @@
+﻿<Project>
+  <PropertyGroup>
+    <!-- Reproducible restore: packages.lock.json is committed; CI restores with the locked-mode switch. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- Dependency vulnerability auditing for direct and transitive packages. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <!-- Deterministic output; path mapping is enabled when building in CI. -->
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true' or '$(TF_BUILD)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(ContinuousIntegrationBuild)' == 'true'">
+    <!-- In CI a known vulnerability (NU1901-NU1904) fails the build. -->
+    <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- Product information in the assembly attributes and in the file properties of dsm-access.exe. Nothing in the
+         program reads them: the settings folder and the Credential Manager names are fixed strings. -->
+    <Version>1.0.0</Version>
+    <Product>DSM Access for Windows</Product>
+    <Authors>Syntezatorpl</Authors>
+    <Company>Syntezatorpl</Company>
+    <Copyright>Copyright (c) 2026 Syntezatorpl. Port of DSM Access, copyright (c) 2026 Mathieu Martin. MIT License.</Copyright>
+    <RepositoryUrl>https://github.com/Syntezatorpl/Win-DSMAccess</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+</Project>

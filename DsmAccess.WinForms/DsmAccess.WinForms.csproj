@@ -1,0 +1,40 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\DsmAccess.Core\DsmAccess.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Unit tests check the Polish/English texts of the internal Strings table. -->
+    <InternalsVisibleTo Include="DsmAccess.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The license and the third-party notices go into every published copy of the program. -->
+    <None Include="..\LICENSE" Link="LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(SelfContained)' == 'true'">
+    <!-- A self-contained copy carries the .NET runtime, so it also carries the license terms and notices Microsoft ships with .NET.
+         There is no Exists() condition on purpose: a missing file fails the publish instead of producing a package without them. -->
+    <None Include="$(NetCoreRoot)LICENSE.txt" Link="dotnet-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(NetCoreRoot)ThirdPartyNotices.txt" Link="dotnet-ThirdPartyNotices.txt" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>dsm-access</AssemblyName>
+    <!-- File description of dsm-access.exe (Task Manager shows it as the process name). -->
+    <AssemblyTitle>DSM Access</AssemblyTitle>
+    <Description>Synology DSM client for Windows designed for screen reader and keyboard users.</Description>
+    <RootNamespace>DsmAccess.WinForms</RootNamespace>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+</Project>
+

@@ -1,0 +1,35 @@
+name: Suggestion
+description: A feature of DSM that is missing here, or something that could be easier to use.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include passwords, session IDs, device tokens, QuickConnect IDs or other details of your network.
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: What should the program do?
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: Which task is hard or impossible today?
+      description: Say how you do it now, in this program or in DSM.
+    validations:
+      required: false
+  - type: input
+    id: screen-reader
+    attributes:
+      label: Screen reader and its version
+      description: NVDA, JAWS, Narrator or another one, with its version. Write "none" if you do not use one.
+    validations:
+      required: false
+  - type: input
+    id: dsm-version
+    attributes:
+      label: DSM version
+      description: As DSM shows it, for example DSM 7.2.2-72806 Update 2.
+    validations:
+      required: false

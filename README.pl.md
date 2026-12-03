@@ -1,0 +1,189 @@
+# DSM Access for Windows
+
+[English version of this file](README.md)
+
+DSM Access for Windows to program do zarządzania NAS-em Synology z Windows przy użyciu czytnika ekranu i samej klawiatury. Interfejs
+webowy DSM jest trudny w obsłudze z czytnikiem ekranu; ten program udostępnia te same codzienne czynności w zwykłych oknach Windows, w
+których każda kontrolka ma nazwę, kolejność pól pod klawiszem Tab jest logiczna, a wczytywanie, wyniki i błędy są ogłaszane.
+
+Jest to port na platformę Windows programu [DSM Access](https://github.com/math65/dsmaccess) dla macOS autorstwa Mathieu Martina. Port jest
+napisany w C# z użyciem Windows Forms i projektowany z myślą o użytkownikach czytników ekranu. Interfejs jest po polsku i po angielsku.
+
+Program nie jest powiązany z firmą Synology Inc. ani przez nią wspierany. Synology, DSM i nazwy pakietów Synology są znakami towarowymi
+Synology Inc.
+
+## Możliwości aplikacji
+
+Po zalogowaniu program pokazuje listę modułów, które udostępnia NAS. Jedna pozycja otwiera jedno okno. Moduł pojawia się tylko wtedy,
+gdy na serwerze jest zainstalowany odpowiedni pakiet DSM, a zalogowane konto może z niego korzystać.
+
+- System i pamięć masowa: informacje o NAS-ie, monitor zasobów w czasie rzeczywistym (procesor, pamięć, sieć, dyski), usługi, procesy,
+  aktywne połączenia, otwarte pliki, pule pamięci masowej, wolumeny, dyski fizyczne oraz urządzenia zewnętrzne USB i eSATA.
+- Pliki (File Station): przeglądanie folderów, pobieranie plików (kilka zaznaczonych elementów jako jeden ZIP), wysyłanie plików i
+  folderów, tworzenie, zmiana nazwy i usuwanie, kopiowanie i przenoszenie na NAS-ie, wyszukiwanie, właściwości, ulubione, archiwa ZIP i
+  rozpakowywanie, linki udostępniania oraz zadania w tle na NAS-ie. Pliki skopiowane w Eksploratorze plików można wkleić do folderu na
+  NAS-ie skrótem Ctrl+V.
+- Download Station: dodawanie zadań pobierania z adresu, linku magnet albo pliku .torrent, wstrzymywanie, wznawianie i usuwanie.
+- Administracja NAS-em: konta użytkowników, grupy i członkostwo, foldery udostępnione i ich uprawnienia, usługi plików z ustawieniami SMB,
+  dzienniki systemowe, blokowanie adresów IP oraz aktualizacja DSM (online albo z pliku .pat).
+- Centrum pakietów: instalowanie, aktualizowanie, naprawianie, uruchamianie, zatrzymywanie i odinstalowywanie pakietów, instalacja
+  pliku SPK z komputera, źródła pakietów i ustawienia Centrum pakietów.
+- USB Copy: tworzenie, edycja, uruchamianie i zatrzymywanie zadań kopiowania, z harmonogramem, filtrem plików i dziennikiem zadania.
+- Hyper Backup: uruchamianie i anulowanie kopii zapasowych, przeglądanie wersji kopii, przywracanie elementu w oryginalne miejsce albo
+  gdzie indziej oraz pobieranie pliku z kopii.
+- Container Manager: kontenery (uruchamianie, zatrzymywanie, ponowne uruchamianie, wymuszone zatrzymanie, resetowanie, ustawienia,
+  szczegóły i terminal), projekty Compose, obrazy (pobieranie, aktualizacja, wyszukiwanie, import i eksport), rejestry, sieci i dziennik
+  Container Managera.
+- Menedżer maszyn wirtualnych: włączanie, zamykanie systemu, ponowne uruchamianie i wymuszone wyłączanie maszyn oraz ich szczegóły.
+- Surveillance Station: włączanie i wyłączanie kamer, uruchamianie i zatrzymywanie nagrywania ręcznego oraz podgląd i zapis zrzutu z
+  kamery.
+
+Logowanie obsługuje adres w sieci lokalnej, pełny adres https:// i identyfikatory QuickConnect, kody 2FA, zatwierdzanie logowania na
+telefonie w Synology Secure SignIn oraz wymuszoną zmianę hasła, której może zażądać DSM.
+
+## Wymagania
+
+- Windows 10 w wersji 1607 lub nowszej (także LTSC 2021) albo Windows 11, 64-bitowy (x64). Uprawnienia administratora nie są potrzebne.
+- NAS Synology z DSM 7. Program był rozwijany i testowany z DSM 7.4.
+- Konto na NAS-ie. Większość funkcji administracyjnych wymaga konta w grupie administratorów.
+
+## Instalacja
+
+1. Pobierz najnowsze wydanie ze [strony Releases](https://github.com/Syntezatorpl/Win-DSMAccess/releases).
+2. Rozpakuj plik ZIP do wybranego folderu, na przykład w folderze Dokumenty.
+3. Uruchom dsm-access.exe.
+
+Program nie ma instalatora i poza własnym folderem zmienia tylko dane opisane w części „Lokalizacja danych i ustawień aplikacji”. Aby go
+usunąć, usuń jego folder. Zapisane dane logowania usuwa się wcześniej w oknie logowania: Plik, Zmień profil, a potem „Zapomnij dane
+logowania” albo „Usuń profil”.
+
+Program nie jest podpisany cyfrowo. Przy pierwszym uruchomieniu filtr SmartScreen może ostrzec przed jego uruchomieniem.
+
+## Pierwsze uruchomienie
+
+1. Wpisz adres NAS-a. Przykłady: nas.local albo 192.168.1.10 (przyjmowany jest HTTPS na porcie 5001), https://nas.example.com (port 443),
+   192.168.1.10:5001 albo identyfikator QuickConnect zapisany jako qc:moj-nas.
+2. Wpisz nazwę użytkownika i hasło, a potem naciśnij Enter.
+3. Jeśli NAS używa certyfikatu z podpisem własnym, program pokaże jego odcisk SHA-256 i zapyta, czy mu zaufać. Przed akceptacją porównaj
+   odcisk z tym, który pokazuje DSM.
+4. Jeśli konto ma włączone 2FA, wpisz kod 2FA albo zatwierdź logowanie w Secure SignIn na telefonie.
+5. Otworzy się lista modułów. Wybierz moduł strzałkami i naciśnij Enter.
+
+Domyślnie nic nie jest zapisywane: sesja istnieje tylko w pamięci, a program wylogowuje się przy zamknięciu. Okno logowania ma cztery
+osobne opcje, wszystkie wyłączone dla nowego połączenia:
+
+- Zapisz profil: zachowuje adres i nazwę użytkownika (bez hasła). Pozostałe trzy opcje go wymagają.
+- Zapamiętaj hasło: wpisuje hasło po wybraniu profilu. Inne programy uruchomione na tym samym koncie Windows mogą je odczytać.
+- Zachowaj sesję po zamknięciu programu: następne uruchomienie wznawia sesję bez hasła. Polecenie Wyloguj kończy sesję i usuwa jej
+  zapis.
+- Zaufaj temu urządzeniu: kolejne logowania mogą pominąć kod 2FA. Zaufanie jest zapisane także na NAS-ie i cofa się je w DSM.
+
+## Obsługa z czytnikami ekranu
+
+Program używa standardowych kontrolek Windows, więc czytniki ekranu odczytują go zwykłymi poleceniami. Listy są tabelami z nagłówkami
+kolumn. Tekst tylko do odczytu, taki jak stany, odciski certyfikatów, dzienniki i terminal kontenera, jest w polach tekstowych, które
+można czytać strzałkami i których zawartość można kopiować.
+
+Klawisze działające w każdym oknie:
+
+- Tab i Shift+Tab: następna i poprzednia kontrolka.
+- Alt albo F10: menu okna. Menu „Akcje” zawiera wszystkie polecenia modułu.
+- Shift+F10 albo klawisz menu kontekstowego: polecenia dla zaznaczonych pozycji.
+- Enter: polecenie domyślne. Esc: zamknięcie okna.
+
+Klawisze listy modułów i okien modułów:
+
+- F5: odświeżenie, w oknach modułów. Administracja NAS odświeża się przyciskiem Odśwież albo klawiszem Enter poza listą.
+- Ctrl+Shift+T: lista operacji programu (pobieranie, wysyłanie i zadania NAS-a) oraz historia zdarzeń tej sesji.
+- F1: skróty klawiszowe bieżącego okna.
+
+Skróty wszystkich okien wymienia plik [docs/KEYBOARD.pl.md](docs/KEYBOARD.pl.md), a dokładniejszy opis każdego modułu jest w pliku
+[docs/USER-GUIDE.pl.md](docs/USER-GUIDE.pl.md).
+
+W potwierdzeniach zmian nieodwracalnych Enter i Esc wybierają Anuluj albo Nie.
+
+Okna, które odświeżają się same, mają przycisk „Wstrzymaj odświeżanie”, żeby czytnik ekranu nie tracił fokusu, gdy aktualizują się dane.
+Pauza niczego nie anuluje na NAS-ie, a F5 nadal odświeża na żądanie. Okna, w których zatrzymuje się tylko wyświetlany tekst, a praca
+trwa dalej (na przykład transfer albo aktualizacja DSM), mają przycisk „Wstrzymaj odświeżanie widoku”; wynik końcowy i tak zostanie
+ogłoszony i zapisany.
+
+Listy zachowują zaznaczony wiersz i miejsce czytania przy odświeżaniu. Sortowanie jest w menu kontekstowym (Shift+F10, „Sortuj według”),
+a nagłówek kolumny mówi, jak lista jest posortowana.
+
+## Warto wiedzieć
+
+- Nie ma konieczności trzymania na wierzchu okna trwającej operacji. Zamknięcie okna modułu nie zatrzymuje transferu ani zadania na NAS-ie;
+  można je śledzić na liście operacji (Ctrl+Shift+T).
+- Pobierany plik jest najpierw zapisywany pod nazwą tymczasową w folderze docelowym. Plik jest podmieniany w miejscu docelowym dopiero po
+  odebraniu i sprawdzeniu całego transferu; gdy pobieranie się nie uda albo zostanie anulowane, istniejący plik zostaje bez zmian.
+- Program nie powtarza polecenia, którego wyniku nie mógł potwierdzić. Gdy NAS przestał odpowiadać po wysłaniu żądania, program informuje
+  użytkownika, że wynik jest nieznany, i proponuje ponowne sprawdzenie zamiast drugiego wysłania polecenia.
+- Adres http:// wysyła hasło i sesję bez szyfrowania. Program za każdym razem pyta o zgodę.
+- Jeśli NAS wymaga wersji TLS, której nie oferuje Windows, program używa własnego klienta TLS. Ten klient nie korzysta z serwera proxy
+  systemu; gdy połączenie się nie udaje, dodaj wyjątek proxy dla adresu NAS-a albo włącz TLS 1.2 w DSM.
+- Aktualizacji DSM nie można cofnąć ani przerwać, a w czasie instalacji (zwykle 10 do 20 minut) NAS jest niedostępny. Program wysyła
+  polecenie instalacji jeden raz i potwierdza powodzenie dopiero po odczytaniu nowej wersji DSM.
+
+## Lokalizacja danych i ustawień aplikacji
+
+- Zapisane profile, hasła, sesje, tokeny urządzenia i zaakceptowane certyfikaty są w Menedżerze poświadczeń Windows, tylko dla bieżącego
+  użytkownika Windows.
+- Zaakceptowany certyfikat jest przypisany do adresu i portu NAS-a. Usuwa się go razem z ostatnim zapisanym profilem, który używa tego
+  adresu; odnowiony certyfikat ma nowy odcisk i jest sprawdzany od nowa. Certyfikat zaakceptowany bez zapisania profilu zostaje
+  w Menedżerze poświadczeń; można go tam usunąć.
+- Ustawienia programu (obecnie język interfejsu) są w pliku %APPDATA%\DSMAccess\settings.json.
+- Program nie zbiera żadnych danych telemetrycznych, nie wyświetla reklam i nie sprawdza aktualizacji. Łączy się tylko z twoim NAS-em, a
+  przy identyfikatorach QuickConnect także z serwerami QuickConnect firmy Synology.
+
+## Język
+
+Interfejs dopasowuje się do języka wyświetlania Windows: polski w polskim systemie, angielski w pozostałych. Aby wybrać język samodzielnie,
+użyj pola „Język interfejsu” w oknie logowania albo w oknie ustawień programu (Ctrl+przecinek na liście modułów). Zmiana działa po
+ponownym uruchomieniu programu.
+
+## Znane ograniczenia
+
+- Tylko Windows x64. Nie ma wersji ARM64 ani instalatora.
+- Plik programu nie jest podpisany cyfrowo, więc SmartScreen ostrzega przy pierwszym uruchomieniu.
+- Program nie aktualizuje się sam; nowe wersje są na stronie Releases, a zmiany w nich opisuje plik [CHANGELOG.md](CHANGELOG.md)
+  (po angielsku).
+- Program był testowany z DSM 7.4. Inne wersje DSM 7 powinny działać, ale nie były testowane. Aktualizacji DSM online nie sprawdzono na
+  prawdziwym NAS-ie z oczekującą aktualizacją.
+- Procesy i usługi w module System i pamięć masowa są tylko do podglądu, bo API DSM nie pozwala ich kończyć.
+- Hyper Backup przywraca jeden zaznaczony element naraz.
+- Zadań USB Copy z ustawieniem, którego program nie rozpoznaje, nie da się edytować w programie; edytuje się je w DSM.
+- Część ustawień DSM nie jest tu dostępna. Gdy program nie potrafi w pełni odczytać odpowiedzi DSM, nie zmienia danego elementu i odsyła
+  do DSM, zamiast zgadywać.
+- Menedżer poświadczeń Windows bywa niedostępny w niektórych sesjach sieciowych lub usługowych; zapisane dane logowania nie działają
+  w takich przypadkach.
+
+Błędy i propozycje można zgłaszać na GitHubie (Issues); formularze zgłoszeń są po angielsku. Prosimy o podanie wersji programu,
+czytnika ekranu i jego wersji oraz wersji DSM. Problemy z bezpieczeństwem prosimy zgłaszać prywatnie, jak opisuje plik
+[SECURITY.md](SECURITY.md) (po angielsku), który wyjaśnia też, jak program przechowuje dane logowania i sprawdza certyfikaty.
+
+## Budowanie ze źródeł
+
+Potrzebny jest .NET 10 SDK (wersja 10.0.404 albo nowsza z gałęzi 10.0, zobacz global.json).
+
+```powershell
+git clone https://github.com/Syntezatorpl/Win-DSMAccess.git
+cd Win-DSMAccess
+dotnet build -c Release
+dotnet run --project DsmAccess.WinForms -c Release
+```
+
+Testy, publikację i listę kontrolną wydania opisuje [BUILD.md](BUILD.md) (po angielsku). Zasady współpracy przy rozwoju programu opisuje
+[CONTRIBUTING.md](CONTRIBUTING.md) (po angielsku). Budowę kodu programu opisuje
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (po angielsku).
+
+## Podziękowania
+
+Dziękuję Panu Mathieu Martinowi za pracę i wysiłek włożony w oryginalny DSM Access dla macOS, na którym opiera się ten program (wersja 1.4).
+Jego projekt, nastawienie na użytkowników czytników ekranu i znajomość API DSM umożliwiły powstanie tego portu dla Windows. Oryginał jest
+pod adresem [github.com/math65/dsmaccess](https://github.com/math65/dsmaccess).
+
+## Licencja
+
+Licencja MIT. Zobacz [LICENSE](LICENSE). Licencja zachowuje notę o prawach autorskich Mathieu Martina do oryginalnego programu i dodaje
+notę autora portu. Składniki używane przez program i ich licencje wymienia plik [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)
+(po angielsku).

@@ -1,0 +1,25 @@
+# Line endings. Text is stored with LF and checked out with LF on every system, whatever core.autocrlf
+# says. The exceptions are files that Visual Studio and NuGet write with CRLF on Windows; they are
+# checked out with CRLF so that saving the solution or restoring packages does not mark them changed.
+* text=auto eol=lf
+
+*.sln               text eol=crlf
+packages.lock.json  text eol=crlf
+*.cmd               text eol=crlf
+*.bat               text eol=crlf
+
+# Better hunk headers in git diff.
+*.cs                text diff=csharp
+*.md                text diff=markdown
+
+# Binary files.
+*.ico               binary
+*.png               binary
+*.jpg               binary
+*.gif               binary
+*.pdf               binary
+*.zip               binary
+*.dll               binary
+*.exe               binary
+*.snk               binary
+*.pfx               binary

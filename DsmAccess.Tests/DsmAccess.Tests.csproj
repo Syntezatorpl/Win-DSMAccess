@@ -1,0 +1,45 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- net10.0-windows + WPF only to get the managed UI Automation client (UIAutomationClient.dll); no WPF UI is created. -->
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+
+    <!-- Hang guard for every `dotnet test` run: a test that makes no progress for 5 minutes aborts the run with exit code 1 and names
+         the test (TestResults\<guid>\Sequence_*.xml), instead of waiting forever. No memory dump is written. 5 minutes leaves room for
+         the UI Automation tests (about a minute each). Measured 2026-11-20 with a deliberately hanging test: aborted after the timeout,
+         exit code 1, no .dmp file. -->
+    <VSTestBlameHang>true</VSTestBlameHang>
+    <VSTestBlameHangTimeout>5min</VSTestBlameHangTimeout>
+    <VSTestBlameHangDumpType>none</VSTestBlameHangDumpType>
+    <!-- The blame collector creates a result folder on every run; keep it with the build output, not among the sources. -->
+    <VSTestResultsDirectory>$(MSBuildProjectDirectory)\bin\TestResults</VSTestResultsDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+    <PackageReference Include="xunit" Version="2.5.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DsmAccess.Core\DsmAccess.Core.csproj" />
+    <!-- The UI tests launch the compiled dsm-access.exe from its own project folder. The assembly is also referenced so the
+         Polish/English operation texts (internal Strings, InternalsVisibleTo) are checked by unit tests; no form is created there. -->
+    <ProjectReference Include="..\DsmAccess.WinForms\DsmAccess.WinForms.csproj" />
+  </ItemGroup>
+
+</Project>
+
