@@ -3,6 +3,9 @@
 Thank you for helping with DSM Access for Windows. Most people who use it work with a screen reader and the keyboard alone, so every change
 must keep the program fully usable that way. How the code is organized is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+Everyone who takes part in this project is expected to follow the [code of conduct](CODE_OF_CONDUCT.md), which also says how to report
+a violation.
+
 ## Reporting bugs and suggestions
 
 Open an issue on GitHub; there is a form for a bug report and one for a suggestion. Security problems go through a private report
