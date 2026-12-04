@@ -91,12 +91,14 @@ można czytać strzałkami i których zawartość można kopiować.
 Klawisze działające w każdym oknie:
 
 - Tab i Shift+Tab: następna i poprzednia kontrolka.
-- Alt albo F10: menu okna. Menu „Akcje” zawiera wszystkie polecenia modułu.
 - Shift+F10 albo klawisz menu kontekstowego: polecenia dla zaznaczonych pozycji.
 - Enter: polecenie domyślne. Esc: zamknięcie okna.
 
 Klawisze listy modułów i okien modułów:
 
+- Alt albo F10: pasek menu. Okna System i pamięć masowa, Administracja NAS, Centrum pakietów i Container Manager go nie mają. W oknach
+  Download Station, USB Copy, Hyper Backup, Menedżer maszyn wirtualnych i Surveillance Station menu „Akcje” zawiera wszystkie polecenia
+  modułu.
 - F5: odświeżenie, w oknach modułów. Administracja NAS odświeża się przyciskiem Odśwież albo klawiszem Enter poza listą.
 - Ctrl+Shift+T: lista operacji programu (pobieranie, wysyłanie i zadania NAS-a) oraz historia zdarzeń tej sesji.
 - F1: skróty klawiszowe bieżącego okna.

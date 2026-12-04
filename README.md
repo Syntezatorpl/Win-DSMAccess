@@ -88,12 +88,13 @@ arrow keys and whose content you can copy.
 Keys that work in every window:
 
 - Tab and Shift+Tab: next and previous control.
-- Alt or F10: the window menu. The Actions menu holds every command of the module.
 - Shift+F10 or the Applications key: commands for the selected items.
 - Enter: the default command. Esc: close the window.
 
 Keys of the module list and the module windows:
 
+- Alt or F10: the menu bar. System and storage, NAS administration, Package Center and Container Manager have none. In Download Station,
+  USB Copy, Hyper Backup, Virtual Machine Manager and Surveillance Station, the Actions menu holds every command of the module.
 - F5: refresh, in the module windows. NAS administration refreshes with the Refresh button or Enter outside a list.
 - Ctrl+Shift+T: the list of program operations (downloads, uploads and NAS tasks) and the history of this session's events.
 - F1: the keyboard shortcuts of the current window.
