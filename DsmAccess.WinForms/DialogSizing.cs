@@ -125,7 +125,9 @@ internal static class DialogSizing
     public static void Apply(Form form, Size designClient, Rectangle workingArea, bool minimumFollowsSize = true, Size? designMinimum = null, int? dpi = null)
     {
         form.MinimumSize = Size.Empty;
-        form.ClientSize = Scale(designClient, dpi ?? form.DeviceDpi);
+        // Fit before assigning: WinForms clips a window without a handle to the largest tracking size but keeps the asked ClientSize,
+        // so the frame (Size - ClientSize) would be wrong afterwards. Here the frame is still read at the window's default size.
+        form.ClientSize = Fit(Scale(designClient, dpi ?? form.DeviceDpi), Chrome(form), workingArea);
         if (designMinimum is { } minimum)
         {
             // A window with its own smallest size keeps it (scaled), unless the screen is smaller than that (Constrain then lowers it).

@@ -34,14 +34,16 @@ License: MIT License. The license text of the package follows.
     DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
     OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-.NET 10 runtime and Windows Desktop runtime, Microsoft Corporation
-The release package is self-contained: it includes the .NET runtime files, so .NET does not have to be installed.
-Source: https://dotnet.microsoft.com
-License: the license terms and the third-party notices that Microsoft ships with .NET. The release package includes both files
-unchanged, as dotnet-LICENSE.txt and dotnet-ThirdPartyNotices.txt.
+
+3. Runtime installed separately
+
+.NET Desktop Runtime 10.0, Microsoft Corporation
+The program runs on it. The release package does not include it; users install it from Microsoft.
+Source: https://dotnet.microsoft.com/download/dotnet/10.0
+License: the license terms and the third-party notices that Microsoft ships with .NET.
 
 
-3. Components used only to build and test
+4. Components used only to build and test
 
 These packages are restored for the test project. They are not part of the program and are not included in the release package.
 The license is given as each package declares it in its NuGet metadata.

@@ -107,28 +107,31 @@ manual step.
 
 ## Release package
 
-A release is one self-contained ZIP package for Windows x64. It includes the .NET runtime, so users do not need to install .NET.
+A release is one framework-dependent ZIP package for Windows x64. It contains no .NET runtime files: users install the .NET Desktop
+Runtime 10.0 for x64 themselves, as described under "Requirements" in [README.md](README.md). No self-contained package is published.
 
 ```powershell
-dotnet publish DsmAccess.WinForms -c Release -r win-x64 --self-contained true -p:ContinuousIntegrationBuild=true -o <out>
+dotnet publish DsmAccess.WinForms -c Release -r win-x64 --self-contained false -p:ContinuousIntegrationBuild=true -o <out>
 ```
 
-Use a new, empty output folder outside the repository. The output is about 130 MB. `ContinuousIntegrationBuild` writes `/_/` instead of
-the folder of your copy of the repository into `dsm-access.dll`, `DsmAccess.Core.dll` and their `.pdb` files. Without it these files
-contain the full local path, including your Windows user name, and differ from one folder to another. As in CI, it also turns a known
-vulnerability in a package (NU1901 to NU1904) into an error.
+Use a new, empty output folder outside the repository. The output is about 9 MB: 10 files, no subfolders. `ContinuousIntegrationBuild`
+writes `/_/` instead of the folder of your copy of the repository into `dsm-access.dll`, `DsmAccess.Core.dll` and their `.pdb` files.
+Without it these files contain the full local path, including your Windows user name, and differ from one folder to another. As in CI,
+it also turns a known vulnerability in a package (NU1901 to NU1904) into an error.
 
 Release checklist:
 
 1. The version in `Directory.Build.props` (`<Version>`) matches the top entry of `CHANGELOG.md`, and that entry has the release date.
 2. The restore, the build and the filtered tests pass as described above. The UI tests have been run in an isolated session.
 3. Publish into a new, empty folder with the command above.
-4. The four license files are in the output folder next to `dsm-access.exe`: `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt`,
-   `dotnet-LICENSE.txt` and `dotnet-ThirdPartyNotices.txt`. `DsmAccess.WinForms.csproj` copies them; if one is missing, the publish
-   fails.
-5. `dsm-access.runtimeconfig.json` lists `Microsoft.NETCore.App` and `Microsoft.WindowsDesktop.App` 10.0.x under `includedFrameworks`.
-6. Start `dsm-access.exe` as a standard user, if possible on a computer without .NET. The sign-in window, "DSM Access – logowanie" in
-   Polish or "DSM Access – sign in" in English, appears within a few seconds. Esc closes it, and the process ends without an error.
+4. The two license files are in the output folder next to `dsm-access.exe`: `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt`.
+   `DsmAccess.WinForms.csproj` copies them; if one is missing, the publish fails. `dotnet-LICENSE.txt` and `dotnet-ThirdPartyNotices.txt`
+   are absent: only a self-contained publish adds them.
+5. `dsm-access.runtimeconfig.json` lists `Microsoft.NETCore.App` and `Microsoft.WindowsDesktop.App` 10.0.0 under `frameworks`. It has no
+   `includedFrameworks` section.
+6. Start `dsm-access.exe` as a standard user, if possible on a computer with the .NET Desktop Runtime 10.0 for x64 and without a .NET
+   SDK. The sign-in window, "DSM Access – logowanie" in Polish or "DSM Access – sign in" in English, appears within a few seconds. Esc
+   closes it, and the process ends without an error.
 7. Accessibility: Accessibility Insights for Windows or `inspect.exe` shows named controls in the sign-in window and in the module list. The
    lists of the program (`AccessibleListView`) appear as UI Automation `List` elements with the Grid and Table patterns, rows as `ListItem`
    elements and cells with their column headers. A plain `ListView` in details view would appear as `Table` on .NET 10.

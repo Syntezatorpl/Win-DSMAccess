@@ -43,15 +43,19 @@ telefonie w Synology Secure SignIn oraz wymuszoną zmianę hasła, której może
 
 ## Wymagania
 
-- Windows 10 w wersji 1607 lub nowszej (także LTSC 2021) albo Windows 11, 64-bitowy (x64). Uprawnienia administratora nie są potrzebne.
+- Windows 10 w wersji 1607 lub nowszej (także LTSC 2021) albo Windows 11, 64-bitowy (x64). Program nie wymaga uprawnień administratora.
+- Środowisko .NET Desktop Runtime 10.0 dla x64 ze [strony pobierania .NET 10.0](https://dotnet.microsoft.com/download/dotnet/10.0)
+  firmy Microsoft. Jego instalacja wymaga uprawnień administratora. Nie wystarczy samo środowisko .NET Runtime ani nowsza wersja, taka
+  jak .NET 11.
 - NAS Synology z DSM 7. Program był rozwijany i testowany z DSM 7.4.
 - Konto na NAS-ie. Większość funkcji administracyjnych wymaga konta w grupie administratorów.
 
 ## Instalacja
 
-1. Pobierz najnowsze wydanie ze [strony Releases](https://github.com/Syntezatorpl/Win-DSMAccess/releases).
-2. Rozpakuj plik ZIP do wybranego folderu, na przykład w folderze Dokumenty.
-3. Uruchom dsm-access.exe.
+1. Zainstaluj środowisko .NET Desktop Runtime 10.0 dla x64 (zobacz „Wymagania”), jeśli go jeszcze nie ma.
+2. Pobierz najnowsze wydanie ze [strony Releases](https://github.com/Syntezatorpl/Win-DSMAccess/releases).
+3. Rozpakuj plik ZIP do wybranego folderu, na przykład w folderze Dokumenty.
+4. Uruchom dsm-access.exe.
 
 Program nie ma instalatora i poza własnym folderem zmienia tylko dane opisane w części „Lokalizacja danych i ustawień aplikacji”. Aby go
 usunąć, usuń jego folder. Zapisane dane logowania usuwa się wcześniej w oknie logowania: Plik, Zmień profil, a potem „Zapomnij dane

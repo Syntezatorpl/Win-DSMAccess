@@ -21,5 +21,5 @@ and an English interface.
 - A command whose result is unknown is never sent again automatically; the program offers to check the result instead.
 - Standard Windows controls with accessible names and a logical Tab order, lists as tables with column headers, "Pause refresh" in views
   that refresh on their own, and the keyboard shortcuts of each window under F1.
-- The release package is one self-contained ZIP file for Windows x64; .NET does not have to be installed. The program is not
-  code-signed.
+- The release package is one ZIP file for Windows x64. It needs the .NET Desktop Runtime 10.0 for x64, installed separately. The
+  program is not code-signed.

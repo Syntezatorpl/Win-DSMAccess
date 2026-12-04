@@ -40,17 +40,21 @@ approval on the phone, and the forced password change that DSM can require.
 
 ## Requirements
 
-- Windows 10 version 1607 or later (including LTSC 2021) or Windows 11, 64-bit (x64). No administrator rights are needed.
+- Windows 10 version 1607 or later (including LTSC 2021) or Windows 11, 64-bit (x64). The program needs no administrator rights.
+- The .NET Desktop Runtime 10.0 for x64, from the [.NET 10.0 download page](https://dotnet.microsoft.com/download/dotnet/10.0) at
+  Microsoft. Installing it needs administrator rights. The plain .NET Runtime is not enough, and neither is a later version such as
+  .NET 11.
 - A Synology NAS running DSM 7. The program was developed and tested with DSM 7.4.
 - An account on the NAS. Most administration features need an account in the administrators group.
 
 ## Installation
 
-1. Download the latest release from the [Releases page](https://github.com/Syntezatorpl/Win-DSMAccess/releases).
-2. Extract the ZIP file into a folder of your choice, for example in your Documents folder.
-3. Run dsm-access.exe.
+1. Install the .NET Desktop Runtime 10.0 for x64 (see "Requirements"), unless it is already installed.
+2. Download the latest release from the [Releases page](https://github.com/Syntezatorpl/Win-DSMAccess/releases).
+3. Extract the ZIP file into a folder of your choice, for example in your Documents folder.
+4. Run dsm-access.exe.
 
-There is no installer, and the program changes nothing outside its own folder except the data described under "Location of application
+The program has no installer, and it changes nothing outside its own folder except the data described under "Location of application
 data and settings". To remove it, delete the folder. Saved sign-in data is removed in the sign-in window first: File, Change profile,
 then "Forget sign-in data" or "Delete profile".
 
