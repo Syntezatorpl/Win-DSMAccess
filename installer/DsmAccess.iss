@@ -68,28 +68,9 @@ Compression=lzma2/max
 SolidCompression=yes
 
 [Languages]
-Name: "english"; MessagesFile: "compiler:Default.isl"
-Name: "polish"; MessagesFile: "compiler:Languages\Polish.isl"
-
-[CustomMessages]
-english.RuntimeGroup=.NET Desktop Runtime 10.0 for x64, required by the program and not found on this computer:
-english.InstallRuntimeTask=Download it from Microsoft and install it (Windows asks for administrator rights)
-english.RuntimeDownloadCaption=Downloading the .NET Desktop Runtime
-english.RuntimeDownloadDescription=Setup is downloading the .NET Desktop Runtime 10.0 for x64 from Microsoft.
-english.RuntimeDownloadFailed=The .NET Desktop Runtime could not be downloaded: %1%n%nDSM Access will be installed without it. At the end, Setup offers to open the .NET download page.
-english.RuntimeSignatureInvalid=The downloaded file is not an installer signed by Microsoft, so Setup did not run it.%n%nDSM Access will be installed without the .NET Desktop Runtime. At the end, Setup offers to open the .NET download page.
-english.RuntimeInstalling=Installing the .NET Desktop Runtime 10.0...
-english.RuntimeInstallFailed=The .NET Desktop Runtime 10.0 is still not installed. The installation may have been canceled, or administrator rights were not granted.%n%nDSM Access is installed, but it will not start until the runtime is installed. At the end, Setup offers to open the .NET download page.
-english.OpenRuntimePage=Open the .NET 10.0 download page (choose the .NET Desktop Runtime for Windows x64)
-polish.RuntimeGroup=Środowisko .NET Desktop Runtime 10.0 dla x64, wymagane przez program, nie zostało znalezione na tym komputerze:
-polish.InstallRuntimeTask=Pobierz je od firmy Microsoft i zainstaluj (Windows poprosi o uprawnienia administratora)
-polish.RuntimeDownloadCaption=Pobieranie środowiska .NET Desktop Runtime
-polish.RuntimeDownloadDescription=Instalator pobiera od firmy Microsoft środowisko .NET Desktop Runtime 10.0 dla x64.
-polish.RuntimeDownloadFailed=Nie udało się pobrać środowiska .NET Desktop Runtime: %1%n%nDSM Access zostanie zainstalowany bez niego. Na końcu instalator zaproponuje otwarcie strony pobierania .NET.
-polish.RuntimeSignatureInvalid=Pobrany plik nie jest instalatorem podpisanym przez firmę Microsoft, więc instalator go nie uruchomił.%n%nDSM Access zostanie zainstalowany bez środowiska .NET Desktop Runtime. Na końcu instalator zaproponuje otwarcie strony pobierania .NET.
-polish.RuntimeInstalling=Instalowanie środowiska .NET Desktop Runtime 10.0...
-polish.RuntimeInstallFailed=Środowisko .NET Desktop Runtime 10.0 nadal nie jest zainstalowane. Być może instalację anulowano albo nie przyznano uprawnień administratora.%n%nDSM Access jest zainstalowany, ale nie uruchomi się, dopóki środowisko nie zostanie zainstalowane. Na końcu instalator zaproponuje otwarcie strony pobierania .NET.
-polish.OpenRuntimePage=Otwórz stronę pobierania .NET 10.0 (wybierz .NET Desktop Runtime dla Windows x64)
+; The standard messages of Inno Setup, then the texts of this installer (installer\Languages\<code>.isl).
+Name: "english"; MessagesFile: "compiler:Default.isl,Languages\en.isl"
+Name: "polish"; MessagesFile: "compiler:Languages\Polish.isl,Languages\pl.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
