@@ -156,7 +156,8 @@ Compress-Archive -Path <out>\* -DestinationPath Win-DSMAccess_1.0.0_x64.zip
 
 13. On a computer or virtual machine without the .NET Desktop Runtime 10.0, as a standard user and with a screen reader: run the
    installer, leave the runtime option on, accept the UAC prompt of Microsoft's installer, and start the program from the last page.
-   Then uninstall it in the list of installed apps in Windows Settings. CI does not cover a computer without the runtime.
+   Then uninstall it in the list of installed apps in Windows Settings. CI installs only silently, with administrator rights and
+   without a screen reader.
 14. Attach the ZIP file and the installer to the release.
 
 ## Installer
@@ -196,10 +197,15 @@ What the installer does:
   Credential Manager and the .NET runtime stay.
 - Setup always writes a log, `Setup Log <date> #<number>.txt` in `%TEMP%`.
 
-The CI job "Installer" (`.github/workflows/ci.yml`) builds the installer, installs it silently for the runner's user, checks the program
-folder, the Start menu shortcut, the uninstall entry and that Setup found the runner's .NET runtime, then uninstalls it and checks that
-all three are gone. It also downloads the file behind the runtime link and checks its signature as Setup does, and keeps the installer
-as a workflow artifact for 14 days. It does not run the installation of the runtime; see step 13 of the release checklist.
+The CI job "Installer" (`.github/workflows/ci.yml`) builds the installer and installs it silently twice for the runner's user:
+
+1. With the runner's .NET: it checks the program folder, the Start menu shortcut, the uninstall entry and that Setup found the runtime,
+   then uninstalls the program and checks that all three are gone.
+2. Without the .NET 10.0 runtimes, which the job removes from the runner first: Setup must download Microsoft's installer, find a valid
+   signature, run it and find the runtime afterwards, and `dsm-access.exe` must then start and keep running.
+
+The job keeps the installer as a workflow artifact for 14 days. The interactive wizard, the UAC prompt and a screen reader are checked
+by hand (step 13 of the release checklist).
 
 ## Code signing
 
