@@ -139,6 +139,27 @@ W oknach postępu:
 - Przy tworzeniu linku z opcją „Ustaw datę wygaśnięcia” do NAS-a trafia tylko data, która musi być późniejsza niż dzisiejsza. Godzinę
   ustala NAS.
 
+### Otwieranie plików i zapisywanie zmian
+
+- Otwórz (Enter) działa na jednym elemencie. Plik jest pobierany do osobnego folderu w %TEMP%\DSMAccess\Opened i otwierany w programie,
+  którego Windows używa dla jego typu; dla typu bez programu Windows pokazuje okno „Otwórz za pomocą”. Pobierz (Ctrl+S) zapisuje
+  zaznaczone elementy na tym komputerze, kilka elementów albo folder jako jeden plik ZIP.
+- Zmiany zapisane w tym programie są wysyłane na NAS w miejsce pliku kilka sekund po tym, jak program przestanie zapisywać. Wysyłanie
+  widać w operacjach programu (Ctrl+Shift+T), jak każde inne. Plik zapisany ponownie bez zmian nie jest wysyłany.
+- Przed każdym wysłaniem program sprawdza, czy plik na NAS-ie jest nadal tą wersją, którą otworzył. Jeśli ktoś w międzyczasie go
+  zmienił, usunął albo przeniósł, nic nie jest wysyłane, a okno „Pliki otwarte z NAS-a” (Ctrl+E) pokazuje konflikt. „Zapisz na NAS-ie”
+  w tym oknie zastępuje plik na NAS-ie Twoją kopią, po potwierdzeniu.
+- Zapis, którego NAS odmówił, jest ponawiany po następnej zmianie pliku; „Zapisz na NAS-ie” próbuje od razu. Zapis o nieznanym wyniku
+  nigdy nie jest wysyłany ponownie sam z siebie.
+- Plik, którego NAS nie pozwala Twojemu kontu zmieniać, otwiera się tylko do odczytu. Plik, który może uruchomić program lub skrypt,
+  na przykład .exe, .bat albo .js, przed otwarciem wymaga potwierdzenia.
+- Ponowne otwarcie tego samego pliku otwiera tę samą kopię, dopóki ma ona zmiany albo dopóki NAS ma wersję, z której powstała.
+  W przeciwnym razie pobierana jest nowa kopia bieżącej wersji, a wcześniejsza zostaje na liście.
+- „Pliki otwarte z NAS-a” (Ctrl+E) to lista kopii z tej sesji wraz z ich stanem. Enter otwiera kopię ponownie. Delete usuwa ją z listy
+  i kasuje kopię; przy kopii ze zmianami, których może nie być na NAS-ie, program najpierw pyta.
+- Po zakończeniu sesji kopie bez niezapisanych zmian są kasowane. Jeśli kopia może mieć zmiany, których nie ma na NAS-ie, program pyta
+  przed zakończeniem sesji, a takie kopie zostają w %TEMP%\DSMAccess\Opened.
+
 ## System i pamięć masowa
 
 - Sekcje to Informacje o NAS-ie, Monitor zasobów, Usługi (grupy procesów), Procesy, Aktywne połączenia, Otwarte pliki, Pule pamięci

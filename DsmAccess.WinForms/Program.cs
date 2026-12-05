@@ -67,6 +67,12 @@ internal static class Program
             if (expired)
             {
                 notice = Strings.SessionExpiredNotice;
+
+                // The user confirmed leaving such copies when they ended the session; an expired session asked nobody.
+                if (session.KeptCopies.Count > 0)
+                {
+                    notice += " " + Strings.OpenedKeptNotice(session.KeptCopies, session.OpenedFiles.Store.Root);
+                }
             }
 
             // A DSM update whose following ended with this session is checked after the next sign-in to the same NAS, in this run only.

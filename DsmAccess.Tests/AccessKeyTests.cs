@@ -103,6 +103,12 @@ public sealed class AccessKeyTests
                 problems.AddRange(Collisions(operations));
             }
 
+            using (var opened = new OpenedFilesForm(session))
+            {
+                _ = opened.Handle;
+                problems.AddRange(Collisions(opened).Select(p => "OpenedFiles " + p));
+            }
+
             Assert.Empty(problems);
         });
     }

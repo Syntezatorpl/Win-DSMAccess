@@ -10,6 +10,9 @@ public enum OperationKind
     Delete,
     Compress,
     Extract,
+
+    /// <summary>A local copy of a NAS file, opened in a program of this computer, written back over that file.</summary>
+    Save,
 }
 
 /// <summary>
@@ -189,10 +192,10 @@ public sealed record OperationTarget
 
     public OperationKind Kind { get; }
 
-    /// <summary>NAS paths (download, NAS tasks) or local paths (upload) the operation works on.</summary>
+    /// <summary>NAS paths (download, save, NAS tasks) or local paths (upload) the operation works on.</summary>
     public IReadOnlyList<string> Sources { get; }
 
-    /// <summary>NAS folder or archive, or local file; null for a delete.</summary>
+    /// <summary>NAS folder, archive or file (save), or local file; null for a delete.</summary>
     public string? Destination { get; }
 
     public IReadOnlyList<OperationResource> Resources { get; }

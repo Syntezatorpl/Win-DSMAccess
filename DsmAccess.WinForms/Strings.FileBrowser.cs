@@ -43,6 +43,8 @@ internal static partial class Strings
         "move" => T("przenoszenie", "moving"),
         "upload" => T("wysyłanie", "uploading"),
         "download" => T("pobieranie", "downloading"),
+        "open" => T("otwieranie pliku", "opening a file"),
+        "save" => T("zapisywanie zmian na NAS-ie", "saving changes to the NAS"),
         "archive" => T("zadanie archiwum", "archive task"),
         "favorite" => T("ulubione", "favorites"),
         _ => T("operacja na plikach", "file operation"),

@@ -184,13 +184,13 @@ public sealed class WindowsUiWalkthroughTests
             expectedNames:
             [
                 "Menu modułu Pliki", "Akcje", "Nawigacja", "Narzędzia", "Bieżąca ścieżka", "Elementy", "Stan listy",
-                "Poprzednia strona", "Następna strona", "Otwórz lub pobierz", "Zamknij",
+                "Poprzednia strona", "Następna strona", "Otwórz", "Zamknij",
             ],
             passwordNames: []);
         // Previous/next page are disabled on a single page, so they are skipped by Tab. The list status is a read-only box and a tab stop
         // (read-only outputs stay reachable with Tab).
         CheckTabOrder(files, "File Station", problems,
-            ["Bieżąca ścieżka", "Elementy", "Stan listy", "Otwórz lub pobierz", "Zamknij"]);
+            ["Bieżąca ścieżka", "Elementy", "Stan listy", "Otwórz", "Zamknij"]);
 
         // The table exposes its column headers and every row exposes its cells (names alone do not prove a table).
         CheckTable(UiaDriver.RequireList(files, "Elementy"), "File Station", problems, ["Nazwa", "Rozmiar", "Typ", "Data modyfikacji"], minimumCells: 2);

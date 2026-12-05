@@ -19,10 +19,10 @@ gdy na serwerze jest zainstalowany odpowiedni pakiet DSM, a zalogowane konto mo�
 
 - System i pamięć masowa: informacje o NAS-ie, monitor zasobów w czasie rzeczywistym (procesor, pamięć, sieć, dyski), usługi, procesy,
   aktywne połączenia, otwarte pliki, pule pamięci masowej, wolumeny, dyski fizyczne oraz urządzenia zewnętrzne USB i eSATA.
-- Pliki (File Station): przeglądanie folderów, pobieranie plików (kilka zaznaczonych elementów jako jeden ZIP), wysyłanie plików i
-  folderów, tworzenie, zmiana nazwy i usuwanie, kopiowanie i przenoszenie na NAS-ie, wyszukiwanie, właściwości, ulubione, archiwa ZIP i
-  rozpakowywanie, linki udostępniania oraz zadania w tle na NAS-ie. Pliki skopiowane w Eksploratorze plików można wkleić do folderu na
-  NAS-ie skrótem Ctrl+V.
+- Pliki (File Station): przeglądanie folderów, otwieranie pliku w jego programie w Windows z wysyłaniem zapisanych zmian z powrotem na
+  NAS, pobieranie plików (kilka zaznaczonych elementów jako jeden ZIP), wysyłanie plików i folderów, tworzenie, zmiana nazwy i usuwanie,
+  kopiowanie i przenoszenie na NAS-ie, wyszukiwanie, właściwości, ulubione, archiwa ZIP i rozpakowywanie, linki udostępniania oraz
+  zadania w tle na NAS-ie. Pliki skopiowane w Eksploratorze plików można wkleić do folderu na NAS-ie skrótem Ctrl+V.
 - Download Station: dodawanie zadań pobierania z adresu, linku magnet albo pliku .torrent, wstrzymywanie, wznawianie i usuwanie.
 - Administracja NAS-em: konta użytkowników, grupy i członkostwo, foldery udostępnione i ich uprawnienia, usługi plików z ustawieniami SMB,
   dzienniki systemowe, blokowanie adresów IP oraz aktualizacja DSM (online albo z pliku .pat).

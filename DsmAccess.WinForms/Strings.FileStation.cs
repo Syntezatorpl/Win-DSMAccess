@@ -25,7 +25,7 @@ internal static partial class Strings
     public static string FsMenuBarName => T("Menu modułu Pliki", "Files module menu");
     public static string FsMenuActions => T("&Akcje", "&Actions");
     public static string FsMenuNavigate => T("&Nawigacja", "&Navigate");
-    public static string FsOpen => T("&Otwórz lub pobierz", "&Open or download");
+    public static string FsOpen => T("&Otwórz", "&Open");
     public static string FsOpenName => Plain(FsOpen);
     public static string FsDownload => T("&Pobierz…", "Do&wnload…");
     public static string FsUploadFiles => T("Wyślij pl&iki…", "Upload &files…");
@@ -128,7 +128,8 @@ internal static partial class Strings
         string.Join("\r\n",
         [
             "Pliki (File Station):",
-            "Enter – otwórz folder lub pobierz plik; kilka zaznaczonych elementów jako jeden ZIP",
+            "Enter – otwórz folder albo plik: plik otwiera się w programie domyślnym, a zmiany zapisane w nim trafiają na NAS",
+            "Ctrl+S – pobierz zaznaczone elementy na ten komputer; kilka elementów albo folder jako jeden ZIP",
             "Backspace – folder nadrzędny",
             "F5 – odśwież",
             "F2 – zmień nazwę",
@@ -146,6 +147,7 @@ internal static partial class Strings
             "Ctrl+F – szukaj w bieżącym folderze",
             "Ctrl+D / Ctrl+Shift+D – dodaj / usuń bieżący folder w ulubionych",
             "Ctrl+B – lista ulubionych",
+            "Ctrl+E – pliki otwarte z NAS-a",
             "Ctrl+Shift+Z / Ctrl+Shift+E – spakuj / rozpakuj",
             "Ctrl+L / Ctrl+Shift+L – utwórz link udostępniania / lista linków",
             "Ctrl+T – zadania w tle na NAS-ie",
@@ -155,7 +157,8 @@ internal static partial class Strings
         string.Join("\r\n",
         [
             "Files (File Station):",
-            "Enter – open a folder or download a file; several selected items as one ZIP",
+            "Enter – open a folder or a file: a file opens in its default program, and changes saved in it go to the NAS",
+            "Ctrl+S – download the selected items to this computer; several items or a folder as one ZIP",
             "Backspace – parent folder",
             "F5 – refresh",
             "F2 – rename",
@@ -173,6 +176,7 @@ internal static partial class Strings
             "Ctrl+F – search in the current folder",
             "Ctrl+D / Ctrl+Shift+D – add / remove the current folder in favorites",
             "Ctrl+B – list of favorites",
+            "Ctrl+E – files opened from the NAS",
             "Ctrl+Shift+Z / Ctrl+Shift+E – compress / extract",
             "Ctrl+L / Ctrl+Shift+L – create a sharing link / list of links",
             "Ctrl+T – background tasks on the NAS",

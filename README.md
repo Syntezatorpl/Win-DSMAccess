@@ -19,9 +19,10 @@ DSM package is installed on the NAS and the signed-in account may use it.
 
 - System and storage: NAS information, a real-time resource monitor (CPU, memory, network, disks), services, processes, active
   connections, open files, storage pools, volumes, physical disks and external USB and eSATA devices.
-- Files (File Station): browse folders, download files (several selected items arrive as one ZIP), upload files and folders, create,
-  rename and delete, copy and move on the NAS, search, properties, favorites, ZIP archives and extraction, sharing links, and the NAS's
-  background tasks. Files copied in File Explorer can be pasted into a NAS folder with Ctrl+V.
+- Files (File Station): browse folders, open a file in its Windows program with the saved changes uploaded back to the NAS, download
+  files (several selected items arrive as one ZIP), upload files and folders, create, rename and delete, copy and move on the NAS,
+  search, properties, favorites, ZIP archives and extraction, sharing links, and the NAS's background tasks. Files copied in File
+  Explorer can be pasted into a NAS folder with Ctrl+V.
 - Download Station: add download tasks from an address, magnet link or .torrent file, pause, resume and remove them.
 - NAS administration: user accounts, groups and membership, shared folders and their permissions, file services including SMB settings,
   system logs, IP address blocking, and DSM update (an online update or a .pat file).
