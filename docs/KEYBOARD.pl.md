@@ -94,12 +94,13 @@ Te pięć okien ma jeden układ: pole wyszukiwania, listę, pole „Zaznaczenie�
 
 ## Pliki (File Station)
 
-Pasek menu ma menu Akcje, Nawigacja i Narzędzia. Menu podręczne listy (Shift+F10) oferuje „Otwórz lub pobierz” i polecenia dla
-zaznaczonych elementów.
+Pasek menu ma menu Akcje, Nawigacja i Narzędzia. Menu podręczne listy (Shift+F10) oferuje Otwórz i polecenia dla zaznaczonych
+elementów, w tym Pobierz.
 
 Poruszanie się:
 
-- Enter: Otwórz lub pobierz. Otwiera folder albo pobiera plik; kilka zaznaczonych elementów jest pobieranych jako jeden plik ZIP.
+- Enter: Otwórz. Otwiera folder albo otwiera plik w programie, którego Windows używa dla jego typu. Zmiany zapisane w tym programie są
+  wysyłane na NAS.
 - Backspace: Folder nadrzędny.
 - F5: Odśwież.
 - Alt+Page Up i Alt+Page Down: Poprzednia strona i Następna strona długiego folderu.
@@ -112,6 +113,7 @@ Zaznaczanie:
 
 Zmiany:
 
+- Ctrl+S: Pobierz. Zapisuje zaznaczone elementy na tym komputerze; kilka elementów albo folder jest pobieranych jako jeden plik ZIP.
 - F2: Zmień nazwę.
 - Delete: Usuń. Program najpierw pyta.
 - F2 i Delete działają tylko wtedy, gdy fokus jest na liście.
@@ -128,6 +130,7 @@ Narzędzia:
 - Ctrl+F: Szukaj, w bieżącym folderze.
 - Ctrl+D: Dodaj bieżący folder do ulubionych. Ctrl+Shift+D: Usuń bieżący folder z ulubionych.
 - Ctrl+B: Ulubione.
+- Ctrl+E: Pliki otwarte z NAS-a.
 - Ctrl+L: Utwórz link udostępniania. Ctrl+Shift+L: Linki udostępniania.
 - Ctrl+T: Zadania w tle, czyli zadania File Station trwające na NAS-ie.
 - Ctrl+Shift+T: Operacje programu.
@@ -138,6 +141,7 @@ W oknach otwieranych z modułu Pliki:
 - Ulubione: Enter to „Przejdź”, a Delete to „Usuń z ulubionych”.
 - Linki udostępniania: Delete usuwa zaznaczone linki.
 - Wybierz folder na NAS-ie: Enter otwiera zaznaczony folder.
+- Pliki otwarte z NAS-a: Enter to „Otwórz ponownie”, a Delete to „Usuń z listy”.
 
 ## System i pamięć masowa
 

@@ -23,6 +23,7 @@ internal static partial class Strings
         OperationKind.Move => T("Przenoszenie", "Move"),
         OperationKind.Delete => T("Usuwanie", "Delete"),
         OperationKind.Compress => T("Kompresja", "Compression"),
+        OperationKind.Save => T("Zapisywanie zmian", "Saving changes"),
         _ => T("Rozpakowywanie", "Extraction"),
     };
 
@@ -62,6 +63,7 @@ internal static partial class Strings
             OperationKind.Move => T($"Przenoszenie {first}{more} do {t.Destination}", $"Move of {first}{more} to {t.Destination}"),
             OperationKind.Delete => T($"Usuwanie {first}{more}", $"Deletion of {first}{more}"),
             OperationKind.Compress => T($"Kompresja {first}{more} do {t.Destination}", $"Compression of {first}{more} into {t.Destination}"),
+            OperationKind.Save => T($"Zapisywanie zmian w {first} na NAS-ie", $"Saving changes to {first} on the NAS"),
             _ => T($"Rozpakowywanie {first} do {t.Destination}", $"Extraction of {first} to {t.Destination}"),
         };
     }
@@ -74,7 +76,7 @@ internal static partial class Strings
     {
         var first = t.Sources.Count > 0 ? t.Sources[0] : string.Empty;
         var more = t.Sources.Count > 1 ? T($" (i jeszcze {t.Sources.Count - 1})", $" (and {t.Sources.Count - 1} more)") : string.Empty;
-        return t.Kind == OperationKind.Delete || string.IsNullOrEmpty(t.Destination)
+        return t.Kind is OperationKind.Delete or OperationKind.Save || string.IsNullOrEmpty(t.Destination)
             ? first + more
             : T($"{first}{more} do {t.Destination}", $"{first}{more} to {t.Destination}");
     }
@@ -115,7 +117,7 @@ internal static partial class Strings
             case OperationState.Queued:
                 return T("Oczekiwanie na rozpoczęcie…", "Waiting to start…");
             case OperationState.CancelRequested:
-                return s.Target.ChangesNas && s.Target.Kind != OperationKind.Upload
+                return s.Target.ChangesNas && s.Target.Kind is not (OperationKind.Upload or OperationKind.Save)
                     ? T("Wysłano żądanie anulowania. Oczekiwanie na potwierdzenie NAS-a…", "Cancellation requested. Waiting for the NAS to confirm…")
                     : T("Wysłano żądanie anulowania. Zatrzymywanie transferu…", "Cancellation requested. Stopping the transfer…");
         }
@@ -174,6 +176,7 @@ internal static partial class Strings
         {
             OperationKind.Download => DownloadOutcome(s),
             OperationKind.Upload => UploadOutcome(s),
+            OperationKind.Save => SaveOutcome(s),
             _ => TaskOutcome(s),
         };
         if (s.State == OperationState.Succeeded && s.CancelWasRequested)
@@ -261,6 +264,53 @@ internal static partial class Strings
                         + SkippedText(s);
         }
     }
+
+    /// <summary>
+    /// A local copy saved over its NAS file. A refused save says that nothing was sent and that the changes are still in the copy; a version
+    /// conflict says where the user decides.
+    /// </summary>
+    private static string SaveOutcome(OperationSnapshot s)
+    {
+        var file = s.Target.Sources.Count > 0 ? s.Target.Sources[0] : string.Empty;
+        var kept = T(" Zmiany są w kopii na tym komputerze.", " The changes are in the copy on this computer.");
+        var notCompleted = T(" Wysyłania pliku nie dokończono; sprawdź plik na NAS-ie.", " The file was not sent completely; check the file on the NAS.");
+        switch (s.State)
+        {
+            case OperationState.Succeeded:
+                return T($"Zapisano zmiany w {file} na NAS-ie.", $"Saved the changes to {file} on the NAS.");
+            case OperationState.Failed when s.Error is NasFileChangedException:
+                return T($"Nie zapisano zmian w {file}: plik na NAS-ie zmienił się, został usunięty lub przeniesiony od chwili otwarcia. Nic nie wysłano.",
+                        $"The changes to {file} were not saved: the file on the NAS was changed, deleted or moved since it was opened. Nothing was sent.")
+                    + kept + " " + ChooseInOpenedFiles;
+            case OperationState.Failed when s.Reason == OperationReason.NotStarted:
+                return T($"Nie zapisano zmian w {file}. Nic nie wysłano.", $"The changes to {file} were not saved. Nothing was sent.") + Why(s.Error) + kept;
+            case OperationState.Failed:
+                return T($"Zapisywanie zmian w {file} nie powiodło się.", $"Saving the changes to {file} failed.") + Why(s.Error)
+                    + (s.Items.Any(i => i.Outcome == OperationItemOutcome.Interrupted) ? notCompleted : string.Empty) + kept;
+            case OperationState.CancelledConfirmed when !s.Sent:
+                return T($"Zapisywanie zmian w {file} anulowano, zanim cokolwiek wysłano.", $"Saving the changes to {file} was cancelled before anything was sent.") + kept;
+            case OperationState.CancelledConfirmed:
+                return (s.Reason == OperationReason.SessionEnded
+                        ? T($"Zapisywanie zmian w {file} zatrzymano, bo sesja się zakończyła.", $"Saving the changes to {file} was stopped because the session ended.")
+                        : T($"Zapisywanie zmian w {file} anulowano.", $"Saving the changes to {file} was cancelled."))
+                    + notCompleted + kept;
+            default:
+                var unknown = s.Items.FirstOrDefault(i => i.Outcome == OperationItemOutcome.Unknown);
+                return (unknown is not null && Redirected(unknown.Error ?? s.Error)
+                        ? T($"Wynik zapisywania zmian w {file} jest nieznany: zamiast potwierdzenia NAS odpowiedział przekierowaniem.",
+                            $"The outcome of saving the changes to {file} is unknown: instead of a confirmation, the NAS answered with a redirect.")
+                        : T($"Wynik zapisywania zmian w {file} jest nieznany: plik wysłano, ale NAS nie potwierdził zapisu.",
+                            $"The outcome of saving the changes to {file} is unknown: the file was sent, but the NAS did not confirm it."))
+                    + Why(unknown?.Error ?? s.Error)
+                    + T(" Pliku nie wysłano ponownie. Sprawdź go na NAS-ie.", " The file was not sent again. Check it on the NAS.")
+                    + kept + " " + ChooseInOpenedFiles;
+        }
+    }
+
+    /// <summary>Where the user decides about a copy that is not saved by itself.</summary>
+    private static string ChooseInOpenedFiles => T(
+        "Co zrobić z kopią, wybierzesz w oknie „Pliki otwarte z NAS-a” (Ctrl+E w module Pliki).",
+        "Choose what to do with the copy in \"Files opened from the NAS\" (Ctrl+E in Files).");
 
     /// <summary>The items not sent because of their local source, each with its reason.</summary>
     private static string SkippedText(OperationSnapshot s)
@@ -456,7 +506,7 @@ internal static partial class Strings
                 lines.Add(T($"… i jeszcze {s.Items.Count - 50}", $"… and {s.Items.Count - 50} more"));
             }
         }
-        else if (!s.ItemsReported && s.Target.Kind is not (OperationKind.Download or OperationKind.Upload))
+        else if (!s.ItemsReported && s.Target.Kind is not (OperationKind.Download or OperationKind.Upload or OperationKind.Save))
         {
             lines.Add(T("Wyniki poszczególnych elementów: NAS ich nie podaje.", "Results of individual items: not reported by the NAS."));
         }
