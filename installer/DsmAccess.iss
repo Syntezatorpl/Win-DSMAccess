@@ -190,9 +190,11 @@ var
   ResultCode: Integer;
 begin
   Script := '$s = Get-AuthenticodeSignature -LiteralPath ' + PowerShellQuote(FileName) + '; ' +
+    '''Signature: '' + $s.Status + '', '' + $s.StatusMessage + '' Signer: '' + $s.SignerCertificate.Subject; ' +
     'if ($s.Status -eq ''Valid'' -and $s.SignerCertificate.Subject -match ''(^|, )O=Microsoft Corporation(,|$)'') { exit 0 }; exit 1';
-  Result := Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
-    '-NoLogo -NoProfile -NonInteractive -Command "' + Script + '"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode)
+  { The output goes into the setup log. }
+  Result := ExecAndLogOutput(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoLogo -NoProfile -NonInteractive -Command "' + Script + '"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode, nil)
     and (ResultCode = 0);
   if Result then
     Log('The downloaded runtime installer is signed by Microsoft.')
