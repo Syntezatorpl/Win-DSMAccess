@@ -104,17 +104,25 @@ jobs:
           if (Test-Path -LiteralPath $shortcut) { throw 'The Start menu shortcut is still there after the uninstall.' }
           if (Test-Path -LiteralPath $uninstallKey) { throw 'The uninstall entry is still there after the uninstall.' }
 
-      # The path of a computer without the runtime: with the runner's .NET folder moved away, Setup must download Microsoft's
-      # installer, check its signature, run it and then find the runtime. The program must then start and keep running.
+      # The path of a computer without the runtime. The runner's .NET 10.0 runtimes are removed: first the registered x64 products
+      # (otherwise Microsoft's installer would find them and install nothing), then the version folders that the SDK brought. Setup
+      # must then download Microsoft's installer, check its signature, run it and find the runtime, and the program must start.
       - name: Install without a .NET runtime
         shell: pwsh
         run: |
-          Get-ChildItem HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall, HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall |
-            Get-ItemProperty | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -match '\.NET|Desktop Runtime' } |
-            ForEach-Object { '{0} | {1} | {2}' -f $_.PSChildName, $_.DisplayName, $(if ($_.PSObject.Properties['BundleCachePath']) { $_.BundleCachePath }) }
           dotnet build-server shutdown | Out-Null
-          Get-Process -Name dotnet -ErrorAction SilentlyContinue | Stop-Process -Force
-          Rename-Item -LiteralPath (Join-Path $env:ProgramFiles 'dotnet') -NewName 'dotnet-moved'
+          Get-Process -Name dotnet, VBCSCompiler -ErrorAction SilentlyContinue | Stop-Process -Force
+          $products = Get-ChildItem -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall' | Get-ItemProperty |
+            Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -match '^Microsoft (Windows Desktop Runtime|\.NET Runtime) - 10\.\S+ \(x64\)$' }
+          foreach ($product in $products) {
+            $msiexec = Start-Process -FilePath msiexec.exe -ArgumentList '/x', $product.PSChildName, '/qn', '/norestart', 'IGNOREDEPENDENCIES=ALL' -Wait -PassThru
+            Write-Host "Removed $($product.DisplayName): exit code $($msiexec.ExitCode)"
+          }
+          foreach ($framework in 'Microsoft.NETCore.App', 'Microsoft.WindowsDesktop.App') {
+            Get-ChildItem -Path (Join-Path $env:ProgramFiles "dotnet\shared\$framework") -Directory -Filter '10.*' -ErrorAction SilentlyContinue |
+              Remove-Item -Recurse -Force
+          }
+          & (Join-Path $env:ProgramFiles 'dotnet\dotnet.exe') --list-runtimes
 
           $setup = Get-ChildItem -Path "$env:RUNNER_TEMP\installer" -Filter '*_setup.exe' | Select-Object -First 1
           $log = Join-Path $env:RUNNER_TEMP 'setup-runtime.log'
