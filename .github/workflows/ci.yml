@@ -109,6 +109,9 @@ jobs:
       - name: Install without a .NET runtime
         shell: pwsh
         run: |
+          Get-ChildItem HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall, HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall |
+            Get-ItemProperty | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -match '\.NET|Desktop Runtime' } |
+            ForEach-Object { '{0} | {1} | {2}' -f $_.PSChildName, $_.DisplayName, $(if ($_.PSObject.Properties['BundleCachePath']) { $_.BundleCachePath }) }
           dotnet build-server shutdown | Out-Null
           Get-Process -Name dotnet -ErrorAction SilentlyContinue | Stop-Process -Force
           Rename-Item -LiteralPath (Join-Path $env:ProgramFiles 'dotnet') -NewName 'dotnet-moved'
