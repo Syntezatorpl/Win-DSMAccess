@@ -49,8 +49,8 @@ jobs:
       - name: Test
         run: dotnet test -c Release --no-build --filter "Category!=UI"
 
-  # Builds the installer as BUILD.md, "Installer", describes it, installs it silently for the runner's user (the runner has the
-  # .NET Desktop Runtime 10.0, so Setup must find it and download nothing), checks the result and uninstalls it.
+  # Builds the installer as BUILD.md, "Installer", describes it and installs it silently for the runner's user twice: first with the
+  # runner's .NET, which Setup must find, then without it, when Setup must download and install the .NET Desktop Runtime 10.0.
   installer:
     name: Installer
     runs-on: windows-2025
@@ -104,20 +104,38 @@ jobs:
           if (Test-Path -LiteralPath $shortcut) { throw 'The Start menu shortcut is still there after the uninstall.' }
           if (Test-Path -LiteralPath $uninstallKey) { throw 'The uninstall entry is still there after the uninstall.' }
 
-      # The link and the signature check that Setup uses when the runtime is missing (installer\DsmAccess.iss). Windows PowerShell,
-      # as in Setup.
-      - name: Check the .NET Desktop Runtime download
-        shell: powershell
+      # The path of a computer without the runtime: with the runner's .NET folder moved away, Setup must download Microsoft's
+      # installer, check its signature, run it and then find the runtime. The program must then start and keep running.
+      - name: Install without a .NET runtime
+        shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
-          $file = Join-Path $env:RUNNER_TEMP 'windowsdesktop-runtime-win-x64.exe'
-          Invoke-WebRequest -UseBasicParsing -Uri 'https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe' -OutFile $file
-          $signature = Get-AuthenticodeSignature -LiteralPath $file
-          Write-Host "Product version: $((Get-Item -LiteralPath $file).VersionInfo.ProductVersion)"
-          Write-Host "Signature: $($signature.Status), $($signature.SignerCertificate.Subject)"
-          if (-not ($signature.Status -eq 'Valid' -and $signature.SignerCertificate.Subject -match '(^|, )O=Microsoft Corporation(,|$)')) {
-            throw 'The runtime installer behind the link is not validly signed by Microsoft.'
+          dotnet build-server shutdown | Out-Null
+          Get-Process -Name dotnet -ErrorAction SilentlyContinue | Stop-Process -Force
+          Rename-Item -LiteralPath (Join-Path $env:ProgramFiles 'dotnet') -NewName 'dotnet-moved'
+
+          $setup = Get-ChildItem -Path "$env:RUNNER_TEMP\installer" -Filter '*_setup.exe' | Select-Object -First 1
+          $log = Join-Path $env:RUNNER_TEMP 'setup-runtime.log'
+          $process = Start-Process -FilePath $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"" -Wait -PassThru
+          Get-Content -LiteralPath $log
+          if ($process.ExitCode -ne 0) { throw "Setup ended with exit code $($process.ExitCode)." }
+          foreach ($line in '.NET Desktop Runtime 10.0 for x64 not found.', 'The downloaded runtime installer is signed by Microsoft.',
+                            'The .NET Desktop Runtime installer ended with exit code 0.', '.NET Desktop Runtime 10.0 for x64 found in') {
+            if (-not (Select-String -LiteralPath $log -SimpleMatch $line -Quiet)) { throw "The setup log lacks: $line" }
           }
+          & (Join-Path $env:ProgramFiles 'dotnet\dotnet.exe') --list-runtimes
+
+          # Without a runtime the program would end at once; DOTNET_DISABLE_GUI_ERRORS keeps the .NET host from waiting in a dialog.
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\DSM Access'
+          $env:DOTNET_DISABLE_GUI_ERRORS = '1'
+          $env:DSMACCESS_SECRET_STORE = 'memory'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'appdata'
+          $program = Start-Process -FilePath (Join-Path $app 'dsm-access.exe') -PassThru
+          Start-Sleep -Seconds 15
+          if ($program.HasExited) { throw "dsm-access.exe ended with exit code $($program.ExitCode)." }
+          Stop-Process -Id $program.Id -Force
+
+          $process = Start-Process -FilePath (Join-Path $app 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "The uninstaller ended with exit code $($process.ExitCode)." }
 
       - name: Upload the installer
         uses: actions/upload-artifact@v7

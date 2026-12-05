@@ -46,22 +46,48 @@ telefonie w Synology Secure SignIn oraz wymuszoną zmianę hasła, której może
 - Windows 10 w wersji 1607 lub nowszej (także LTSC 2021) albo Windows 11, 64-bitowy (x64). Program nie wymaga uprawnień administratora.
 - Środowisko .NET Desktop Runtime 10.0 dla x64 ze [strony pobierania .NET 10.0](https://dotnet.microsoft.com/download/dotnet/10.0)
   firmy Microsoft. Jego instalacja wymaga uprawnień administratora. Nie wystarczy samo środowisko .NET Runtime ani nowsza wersja, taka
-  jak .NET 11.
+  jak .NET 11. Gdy go brakuje, instalator proponuje jego pobranie i instalację.
 - NAS Synology z DSM 7. Program był rozwijany i testowany z DSM 7.4.
 - Konto na NAS-ie. Większość funkcji administracyjnych wymaga konta w grupie administratorów.
 
 ## Instalacja
 
+Wydanie na [stronie Releases](https://github.com/Syntezatorpl/Win-DSMAccess/releases) może mieć dwa pliki z tym samym programem:
+instalator, `Win-DSMAccess_<wersja>_x64_setup.exe`, i plik ZIP, `Win-DSMAccess_<wersja>_x64.zip`. Wersja 1.0.0 ma tylko plik ZIP.
+
+### Za pomocą instalatora
+
+1. Pobierz instalator i uruchom go. Instaluje on program tylko dla twojego użytkownika Windows, w folderze
+   %LOCALAPPDATA%\Programs\DSM Access, i nie wymaga uprawnień administratora. Dodaje DSM Access do menu Start, a jeśli zechcesz, także
+   na pulpit.
+2. Jeśli brakuje środowiska .NET Desktop Runtime 10.0 dla x64, na stronie z dodatkowymi zadaniami instalator proponuje pobranie go od
+   firmy Microsoft i instalację; ta opcja jest zaznaczona. Instalator uruchamia pobrany plik tylko wtedy, gdy ma on ważny podpis
+   firmy Microsoft, a Windows prosi o uprawnienia administratora. Jeśli odznaczysz tę opcję albo instalacja środowiska się nie uda,
+   DSM Access i tak zostanie zainstalowany, a ostatnia strona zaproponuje otwarcie strony pobierania .NET.
+3. Na ostatniej stronie pole „Uruchom DSM Access” uruchamia program. Jest ono dostępne tylko wtedy, gdy środowisko jest zainstalowane.
+
+Instalacja nowszej wersji na zainstalowanej zachowuje wybrany wcześniej folder. Aby usunąć program, wybierz DSM Access for Windows na
+liście zainstalowanych aplikacji w Ustawieniach Windows. Deinstalator usuwa folder programu i skróty. Ustawienia, dane w Menedżerze
+poświadczeń Windows (zobacz „Lokalizacja danych i ustawień aplikacji”) i środowisko .NET, z którego mogą korzystać inne programy,
+zostają. Zapisane dane logowania usuń przed deinstalacją w oknie logowania: Plik, Zmień profil, a potem „Zapomnij dane logowania” albo
+„Usuń profil”.
+
+Instalator przyjmuje zwykłe opcje Inno Setup, na przykład `/VERYSILENT /SUPPRESSMSGBOXES` dla instalacji bez okien. Instalacja cicha
+także pobiera i instaluje brakujące środowisko, co nadal wymaga uprawnień administratora; aby je pominąć, dodaj
+`/MERGETASKS="!installruntime"`.
+
+### Z pliku ZIP
+
 1. Zainstaluj środowisko .NET Desktop Runtime 10.0 dla x64 (zobacz „Wymagania”), jeśli go jeszcze nie ma.
-2. Pobierz najnowsze wydanie ze [strony Releases](https://github.com/Syntezatorpl/Win-DSMAccess/releases).
-3. Rozpakuj plik ZIP do wybranego folderu, na przykład w folderze Dokumenty.
-4. Uruchom dsm-access.exe.
+2. Rozpakuj plik ZIP do wybranego folderu, na przykład w folderze Dokumenty.
+3. Uruchom dsm-access.exe.
 
-Program nie ma instalatora i poza własnym folderem zmienia tylko dane opisane w części „Lokalizacja danych i ustawień aplikacji”. Aby go
-usunąć, usuń jego folder. Zapisane dane logowania usuwa się wcześniej w oknie logowania: Plik, Zmień profil, a potem „Zapomnij dane
-logowania” albo „Usuń profil”.
+Kopia z pliku ZIP poza własnym folderem zmienia tylko dane opisane w części „Lokalizacja danych i ustawień aplikacji”. Aby ją usunąć,
+usuń jej folder. Zapisane dane logowania usuwa się wcześniej w oknie logowania: Plik, Zmień profil, a potem „Zapomnij dane logowania”
+albo „Usuń profil”.
 
-Program nie jest podpisany cyfrowo. Przy pierwszym uruchomieniu filtr SmartScreen może ostrzec przed jego uruchomieniem.
+Ani program, ani instalator nie są podpisane cyfrowo. Przy pierwszym uruchomieniu filtr SmartScreen może ostrzec przed ich
+uruchomieniem.
 
 ## Pierwsze uruchomienie
 
@@ -149,8 +175,8 @@ ponownym uruchomieniu programu.
 
 ## Znane ograniczenia
 
-- Tylko Windows x64. Nie ma wersji ARM64 ani instalatora.
-- Plik programu nie jest podpisany cyfrowo, więc SmartScreen ostrzega przy pierwszym uruchomieniu.
+- Tylko Windows x64. Nie ma wersji ARM64.
+- Program i instalator nie są podpisane cyfrowo, więc SmartScreen ostrzega przy pierwszym uruchomieniu.
 - Program nie aktualizuje się sam; nowe wersje są na stronie Releases, a zmiany w nich opisuje plik [CHANGELOG.md](CHANGELOG.md)
   (po angielsku).
 - Program był testowany z DSM 7.4. Inne wersje DSM 7 powinny działać, ale nie były testowane. Aktualizacji DSM online nie sprawdzono na

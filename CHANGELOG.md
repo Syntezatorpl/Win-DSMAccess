@@ -2,6 +2,13 @@
 
 This file lists the changes in each released version of DSM Access for Windows, newest first.
 
+## Unreleased
+
+- An installer, `Win-DSMAccess_<version>_x64_setup.exe`, next to the ZIP file. It installs the program for the current Windows user,
+  into %LOCALAPPDATA%\Programs\DSM Access, without administrator rights, with a Start menu shortcut, an optional desktop shortcut and
+  an uninstaller. When the .NET Desktop Runtime 10.0 for x64 is missing, it offers to download Microsoft's installer, runs it only with
+  a valid Microsoft signature, and otherwise offers the .NET download page.
+
 ## 1.0.0 (2026-12-04)
 
 The first public release: a Windows port of DSM Access 1.4 for macOS by Mathieu Martin, written in C# with Windows Forms, with a Polish
