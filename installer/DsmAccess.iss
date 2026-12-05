@@ -151,17 +151,28 @@ begin
     Log('.NET Desktop Runtime 10.0 for x64 found in ' + DotNetRoot);
 end;
 
-{ The places where the .NET host of an x64 program looks for .NET: the DOTNET_ROOT variables, the location registered by the
-  x64 installers (32-bit registry view) and the default folder. }
+{ The one folder where the .NET host of an x64 program looks for .NET: DOTNET_ROOT_X64, or else DOTNET_ROOT, when set; otherwise the
+  location registered by the x64 installers (32-bit registry view); otherwise the default folder. The host uses the first of these
+  that is set even when the runtime is not there, so Setup does not look further either. }
+function DotNetRoot: String;
+begin
+  Result := GetEnv('DOTNET_ROOT_X64');
+  if Result = '' then
+    Result := GetEnv('DOTNET_ROOT');
+  if Result = '' then
+    if not RegQueryStringValue(HKLM32, 'SOFTWARE\dotnet\Setup\InstalledVersions\x64', 'InstallLocation', Result) then
+      Result := '';
+  if Result = '' then
+    Result := ExpandConstant('{commonpf64}\dotnet');
+end;
+
 function DetectRuntime: Boolean;
 var
-  Location: String;
+  Root: String;
 begin
-  Result := RuntimeInstalledIn(GetEnv('DOTNET_ROOT_X64')) or RuntimeInstalledIn(GetEnv('DOTNET_ROOT'));
-  if not Result and RegQueryStringValue(HKLM32, 'SOFTWARE\dotnet\Setup\InstalledVersions\x64', 'InstallLocation', Location) then
-    Result := RuntimeInstalledIn(Location);
-  if not Result then
-    Result := RuntimeInstalledIn(ExpandConstant('{commonpf64}\dotnet'));
+  Root := DotNetRoot;
+  Log('The .NET host of the program looks for .NET in ' + Root);
+  Result := RuntimeInstalledIn(Root);
   if not Result then
     Log('.NET Desktop Runtime 10.0 for x64 not found.');
 end;
@@ -254,8 +265,13 @@ end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
-  if (CurPageID = wpReady) and WizardIsTaskSelected('installruntime') then
-    RuntimeDownloaded := DownloadRuntime;
+  if CurPageID = wpReady then
+  begin
+    { Also after Back from the Preparing page: a task cleared since an earlier download installs nothing. }
+    RuntimeDownloaded := False;
+    if WizardIsTaskSelected('installruntime') then
+      RuntimeDownloaded := DownloadRuntime;
+  end;
   Result := True;
 end;
 

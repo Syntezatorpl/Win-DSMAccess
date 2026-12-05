@@ -182,9 +182,10 @@ What the installer does:
   `%LOCALAPPDATA%\Programs\DSM Access`, the uninstall entry into `HKCU`, the shortcut into the user's Start menu, and on request a
   shortcut onto the desktop. It runs on Windows 10 version 1607 or later, x64 only. Its language is Polish on a Polish system and
   English otherwise, like the program.
-- It looks for a release 10.0.x of both `Microsoft.NETCore.App` and `Microsoft.WindowsDesktop.App` where the .NET host of an x64 program
-  looks: `DOTNET_ROOT_X64`, `DOTNET_ROOT`, the location registered under `HKLM\SOFTWARE\dotnet\Setup\InstalledVersions\x64` (32-bit
-  registry view) and `%ProgramFiles%\dotnet`. A preview and a version folder without its `.deps.json` do not count.
+- It looks for a release 10.0.x of both `Microsoft.NETCore.App` and `Microsoft.WindowsDesktop.App` in the one folder where the .NET host
+  of an x64 program looks: `DOTNET_ROOT_X64` or else `DOTNET_ROOT` when set, otherwise the location registered under
+  `HKLM\SOFTWARE\dotnet\Setup\InstalledVersions\x64` (32-bit registry view), otherwise `%ProgramFiles%\dotnet`. Like the host, it does
+  not look further when that folder lacks the runtime. A preview and a version folder without its `.deps.json` do not count.
 - When the runtime is missing, the task "installruntime" (on by default, also in silent installations) downloads
   `https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe`, Microsoft's link to the newest 10.0 release. Setup runs the file
   only if `Get-AuthenticodeSignature` in Windows PowerShell reports a valid signature of Microsoft Corporation. It runs it with
