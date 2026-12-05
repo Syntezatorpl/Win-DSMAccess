@@ -48,3 +48,81 @@ jobs:
       # session, so they are left out here. BUILD.md says how to run them.
       - name: Test
         run: dotnet test -c Release --no-build --filter "Category!=UI"
+
+  # Builds the installer as BUILD.md, "Installer", describes it, installs it silently for the runner's user (the runner has the
+  # .NET Desktop Runtime 10.0, so Setup must find it and download nothing), checks the result and uninstalls it.
+  installer:
+    name: Installer
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Install the .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      - name: Install Inno Setup
+        run: choco install innosetup --version=6.7.1 --no-progress -y
+
+      - name: Build the installer
+        shell: pwsh
+        run: ./installer/build-installer.ps1 -OutputDir "$env:RUNNER_TEMP\installer"
+
+      - name: Install, check and uninstall
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem -Path "$env:RUNNER_TEMP\installer" -Filter '*_setup.exe' | Select-Object -First 1
+          $log = Join-Path $env:RUNNER_TEMP 'setup.log'
+          $process = Start-Process -FilePath $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"" -Wait -PassThru
+          Get-Content -LiteralPath $log
+          if ($process.ExitCode -ne 0) { throw "Setup ended with exit code $($process.ExitCode)." }
+
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\DSM Access'
+          $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'DSM Access.lnk'
+          $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{09660121-C748-4180-8DCB-5FB250833B8F}_is1'
+          if (-not (Test-Path -LiteralPath (Join-Path $app 'dsm-access.exe'))) { throw "dsm-access.exe is not in $app." }
+          if (-not (Test-Path -LiteralPath $shortcut)) { throw "The Start menu shortcut $shortcut is missing." }
+          if (-not (Test-Path -LiteralPath $uninstallKey)) { throw 'The uninstall entry is not in HKCU.' }
+          if (-not (Select-String -LiteralPath $log -SimpleMatch '.NET Desktop Runtime 10.0 for x64 found in' -Quiet)) {
+            throw 'Setup did not find the .NET Desktop Runtime 10.0 of the runner.'
+          }
+
+          $process = Start-Process -FilePath (Join-Path $app 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "The uninstaller ended with exit code $($process.ExitCode)." }
+          # The uninstaller finishes in a copy of itself; give it time to remove its own folder.
+          $deadline = (Get-Date).AddMinutes(1)
+          while ((Test-Path -LiteralPath $app) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 2 }
+          if (Test-Path -LiteralPath $app) { throw "$app is still there after the uninstall." }
+          if (Test-Path -LiteralPath $shortcut) { throw 'The Start menu shortcut is still there after the uninstall.' }
+          if (Test-Path -LiteralPath $uninstallKey) { throw 'The uninstall entry is still there after the uninstall.' }
+
+      # The link and the signature check that Setup uses when the runtime is missing (installer\DsmAccess.iss). Windows PowerShell,
+      # as in Setup.
+      - name: Check the .NET Desktop Runtime download
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = Join-Path $env:RUNNER_TEMP 'windowsdesktop-runtime-win-x64.exe'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe' -OutFile $file
+          $signature = Get-AuthenticodeSignature -LiteralPath $file
+          Write-Host "Product version: $((Get-Item -LiteralPath $file).VersionInfo.ProductVersion)"
+          Write-Host "Signature: $($signature.Status), $($signature.SignerCertificate.Subject)"
+          if (-not ($signature.Status -eq 'Valid' -and $signature.SignerCertificate.Subject -match '(^|, )O=Microsoft Corporation(,|$)')) {
+            throw 'The runtime installer behind the link is not validly signed by Microsoft.'
+          }
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: ${{ runner.temp }}/installer/*_setup.exe
+          if-no-files-found: error
+          retention-days: 14
