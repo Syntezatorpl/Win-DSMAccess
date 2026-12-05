@@ -37,7 +37,7 @@
   <ItemGroup>
     <ProjectReference Include="..\DsmAccess.Core\DsmAccess.Core.csproj" />
     <!-- The UI tests launch the compiled dsm-access.exe from its own project folder. The assembly is also referenced so the
-         Polish/English operation texts (internal Strings, InternalsVisibleTo) are checked by unit tests; no form is created there. -->
+         texts (internal Strings and the language files built into it, InternalsVisibleTo) are checked by unit tests. -->
     <ProjectReference Include="..\DsmAccess.WinForms\DsmAccess.WinForms.csproj" />
   </ItemGroup>
 

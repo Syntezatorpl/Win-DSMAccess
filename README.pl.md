@@ -173,6 +173,10 @@ Interfejs dopasowuje się do języka wyświetlania Windows: polski w polskim sys
 użyj pola „Język interfejsu” w oknie logowania albo w oknie ustawień programu (Ctrl+przecinek na liście modułów). Zmiana działa po
 ponownym uruchomieniu programu.
 
+Teksty programu są w plikach językowych, po jednym na język. Tłumaczenie na inny język można wypróbować bez budowania programu: wystarczy
+umieścić jego plik w folderze `Languages` obok dsm-access.exe. Jak przygotować tłumaczenie, opisuje plik [TRANSLATING.md](TRANSLATING.md)
+(po angielsku).
+
 ## Znane ograniczenia
 
 - Tylko Windows x64. Nie ma wersji ARM64.

@@ -25,8 +25,8 @@ internal sealed class AppPreferencesForm : Form
         _language.TabStop = true;
         _language.AccessibleName = Strings.LanguageName;
         _language.AccessibleDescription = Strings.LanguageHint;
-        _language.Items.AddRange([Strings.LanguageAuto, "Polski", "English"]);
-        _initialIndex = (currentLanguage ?? AppSettings.UiLanguage) switch { "pl" => 1, "en" => 2, _ => 0 };
+        _language.Items.AddRange(UiLanguages.ListItems(Strings.LanguageAuto));
+        _initialIndex = UiLanguages.ListIndex(currentLanguage ?? AppSettings.UiLanguage);
         _language.SelectedIndex = _initialIndex;
 
         var savedLabel = DialogUi.Caption(Strings.PrefsSavedDataLabel);
@@ -47,8 +47,8 @@ internal sealed class AppPreferencesForm : Form
         ActiveControl = _language;
     }
 
-    /// <summary>"pl", "en" or "system" as chosen in the list.</summary>
-    public string ChosenLanguage => _language.SelectedIndex switch { 1 => "pl", 2 => "en", _ => AppSettings.LanguageSystem };
+    /// <summary>The code of the language chosen in the list, such as "pl" or "en", or "system".</summary>
+    public string ChosenLanguage => UiLanguages.CodeAt(_language.SelectedIndex);
 
     /// <summary>True after a successful save that changed the language (takes effect after a restart).</summary>
     public bool LanguageChanged { get; private set; }

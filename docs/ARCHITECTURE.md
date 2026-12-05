@@ -27,7 +27,8 @@ neither.
 ### DsmAccess.WinForms
 
 - The program, `dsm-access.exe`, for `net10.0-windows`, built with Windows Forms only.
-- One file per window, panel or shared helper, all in the project folder. The Polish and English texts are in the `Strings*.cs` files.
+- One file per window, panel or shared helper, all in the project folder. The texts are in the language files `Languages/*.ini`, read
+  through the `Strings*.cs` files (see "Languages").
 - It owns everything that needs a screen: the sign-in window, the module list, the module windows, dialogs, announcements, focus and the
   settings file.
 
@@ -315,7 +316,7 @@ The rules for building windows are listed in [CONTRIBUTING.md](../CONTRIBUTING.m
   kept in the session's event history.
 - A refresh never moves the focus. Before a control that has the focus is disabled, `UiFocus.BeforeDisabling` moves the focus to the
   status box, so the screen reader does not fall silent.
-- Access keys are unique in each window, tab page and section; `AccessKeyTests` checks this in both languages.
+- Access keys are unique in each window, tab page and section; `AccessKeyTests` checks this in every built-in language.
 - `WindowsSecretClipboard` (`SecretClipboard.cs`) copies a password with the requests that clipboard history, cloud clipboard and
   clipboard monitors skip it.
 
@@ -339,17 +340,26 @@ operation list refreshes once a second.
 
 ## Languages
 
-- Every text the user sees or hears is in the `Strings` table: a static partial class in 24 files `Strings*.cs` in DsmAccess.WinForms.
-  Each text is written once in both languages as `T("Polish text", "English text")`.
+- Every text the user sees or hears is in a language file, `Languages/<code>.ini` in DsmAccess.WinForms: `en.ini` (the reference) and
+  `pl.ini`. The format and the steps of a translation are in [TRANSLATING.md](../TRANSLATING.md).
+- The code reads the texts through the `Strings` class, a static partial class in 24 files `Strings*.cs`. Each member reads its text by
+  key, `L("Key")`, and passes the values that the text names, `L("Key", ("name", value))`; `TextTemplate` inserts them as string
+  interpolation would. A key without a usable text in the chosen language gets the English text.
+- `UiLanguages` loads the languages once: the files built into dsm-access.dll (embedded resources), then the files of a `Languages`
+  folder next to dsm-access.exe, which add a language or replace texts of a built-in one. A text of any file other than the built-in
+  English is used only when en.ini has the key and the placeholders are exactly those of the English text. `LanguageFile` reads one file
+  and never throws for its content.
 - An accessible name is derived from its label or button text: without the `&` of the access key (`Strings.Plain`) and, for a label,
   without the trailing colon or ellipsis.
-- At start, `Program.Main` calls `Strings.SetLanguage` with the setting `uiLanguage`: `pl` or `en` choose the language, and any other
-  value (`system` by default) means Polish when the Windows display language is Polish and English otherwise.
+- At start, `Program.Main` calls `Strings.SetLanguage` with the setting `uiLanguage`: the code of an available language chooses it, and
+  any other value (`system` by default) follows the Windows display language (the exact culture, then its language, otherwise
+  English).
 - The language is chosen in the sign-in window or in the program settings window (Ctrl+comma in the module list). The change takes effect
   after a restart.
 - Dates written with month or weekday names use the interface language; numbers and dates written only with digits keep the Windows
   regional format (`Strings.DateNamesCulture`).
-- Many tests check texts, so a change of a text updates its tests in the same change.
+- Many tests check texts, so a change of a text updates its tests in the same change. `LanguageFilesTests` checks that the code and
+  en.ini use the same keys and placeholders, that pl.ini is complete and that every built-in file reads without a problem.
 
 ### The settings file
 

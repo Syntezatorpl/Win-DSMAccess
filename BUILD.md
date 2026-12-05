@@ -19,7 +19,8 @@ This file is for people who build DSM Access for Windows from source or prepare 
 
 - `DsmAccess.Core`: the DSM API client and the services of the modules, networking, TLS, QuickConnect, credential storage and file
   transfers. It has no user interface.
-- `DsmAccess.WinForms`: the program, `dsm-access.exe`, with its windows and its Polish and English texts (`Strings*.cs`).
+- `DsmAccess.WinForms`: the program, `dsm-access.exe`, with its windows. Its texts are in the language files `Languages/en.ini` and
+  `Languages/pl.ini`, built into `dsm-access.dll` and read through the `Strings` class (`Strings*.cs`); see [TRANSLATING.md](TRANSLATING.md).
 - `DsmAccess.Tests`: xUnit tests for both. The project sets `UseWPF` only to get the managed UI Automation client; the program itself uses
   Windows Forms only.
 
@@ -181,10 +182,12 @@ What the installer does:
 - It installs for the current Windows user only, without administrator rights (`PrivilegesRequired=lowest`): the program goes into
   `%LOCALAPPDATA%\Programs\DSM Access`, the uninstall entry into `HKCU`, the shortcut into the user's Start menu, and on request a
   shortcut onto the desktop. It runs on Windows 10 version 1607 or later, x64 only. Its language is Polish on a Polish system and
-  English otherwise, like the program.
-- It looks for a release 10.0.x of both `Microsoft.NETCore.App` and `Microsoft.WindowsDesktop.App` where the .NET host of an x64 program
-  looks: `DOTNET_ROOT_X64`, `DOTNET_ROOT`, the location registered under `HKLM\SOFTWARE\dotnet\Setup\InstalledVersions\x64` (32-bit
-  registry view) and `%ProgramFiles%\dotnet`. A preview and a version folder without its `.deps.json` do not count.
+  English otherwise, like the program. Its own texts, beyond the standard messages of Inno Setup, are in `installer/Languages/en.isl`
+  and `pl.isl` (UTF-8 with a BOM, CRLF).
+- It looks for a release 10.0.x of both `Microsoft.NETCore.App` and `Microsoft.WindowsDesktop.App` in the one folder where the .NET host
+  of an x64 program looks: `DOTNET_ROOT_X64` or else `DOTNET_ROOT` when set, otherwise the location registered under
+  `HKLM\SOFTWARE\dotnet\Setup\InstalledVersions\x64` (32-bit registry view), otherwise `%ProgramFiles%\dotnet`. Like the host, it does
+  not look further when that folder lacks the runtime. A preview and a version folder without its `.deps.json` do not count.
 - When the runtime is missing, the task "installruntime" (on by default, also in silent installations) downloads
   `https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe`, Microsoft's link to the newest 10.0 release. Setup runs the file
   only if `Get-AuthenticodeSignature` in Windows PowerShell reports a valid signature of Microsoft Corporation. It runs it with

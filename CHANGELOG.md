@@ -8,6 +8,9 @@ This file lists the changes in each released version of DSM Access for Windows, 
   into %LOCALAPPDATA%\Programs\DSM Access, without administrator rights, with a Start menu shortcut, an optional desktop shortcut and
   an uninstaller. When the .NET Desktop Runtime 10.0 for x64 is missing, it offers to download Microsoft's installer, runs it only with
   a valid Microsoft signature, and otherwise offers the .NET download page.
+- The texts of the interface are in language files, one per language (`en.ini`, `pl.ini`), built into the program. A `Languages`
+  folder next to dsm-access.exe can add a language or change texts without building the program. A text that is missing or broken
+  in a translation is shown in English. See [TRANSLATING.md](TRANSLATING.md).
 
 ## 1.0.0 (2026-12-04)
 
