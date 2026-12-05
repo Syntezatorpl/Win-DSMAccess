@@ -183,13 +183,16 @@ begin
   Result := '''' + Result + '''';
 end;
 
-{ The runtime installer runs with administrator rights, so only a file with a valid Authenticode signature of Microsoft is run. }
+{ The runtime installer runs with administrator rights, so only a file with a valid Authenticode signature of Microsoft is run.
+  The module is imported from Windows PowerShell's own folder: when Setup is started from PowerShell 7, the inherited PSModulePath
+  points to PowerShell 7's module of the same name, which Windows PowerShell cannot load. }
 function IsSignedByMicrosoft(const FileName: String): Boolean;
 var
   Script: String;
   ResultCode: Integer;
 begin
-  Script := '$s = Get-AuthenticodeSignature -LiteralPath ' + PowerShellQuote(FileName) + '; ' +
+  Script := 'Import-Module ($PSHOME + ''\Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1''); ' +
+    '$s = Get-AuthenticodeSignature -LiteralPath ' + PowerShellQuote(FileName) + '; ' +
     '''Signature: '' + $s.Status + '', '' + $s.StatusMessage + '' Signer: '' + $s.SignerCertificate.Subject; ' +
     'if ($s.Status -eq ''Valid'' -and $s.SignerCertificate.Subject -match ''(^|, )O=Microsoft Corporation(,|$)'') { exit 0 }; exit 1';
   { The output goes into the setup log. }
