@@ -7,6 +7,7 @@
 packages.lock.json  text eol=crlf
 *.cmd               text eol=crlf
 *.bat               text eol=crlf
+*.iss               text eol=crlf
 
 # Better hunk headers in git diff.
 *.cs                text diff=csharp

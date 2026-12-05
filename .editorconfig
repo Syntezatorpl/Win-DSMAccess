@@ -29,6 +29,11 @@ indent_style = tab
 [*.{cmd,bat}]
 end_of_line = crlf
 
+# Inno Setup reads a script without a BOM in the ANSI code page; the BOM keeps the Polish texts UTF-8.
+[*.iss]
+charset = utf-8-bom
+end_of_line = crlf
+
 [*.md]
 trim_trailing_whitespace = false
 
