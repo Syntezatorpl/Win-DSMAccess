@@ -67,7 +67,7 @@ internal sealed class OperationsUi : IDisposable
     /// source) keeps the failed state.
     /// </summary>
     public static bool KeptAllExisting(OperationSnapshot s) =>
-        s.State == OperationState.Failed && s.Target.Kind == OperationKind.Upload && s.Reason != OperationReason.NotStarted && s.Items.Count > 0
+        s.State == OperationState.Failed && s.Target.Kind is (OperationKind.Upload or OperationKind.MoveFromComputer) && s.Reason != OperationReason.NotStarted && s.Items.Count > 0
         && s.Items.All(i => i.Outcome == OperationItemOutcome.Skipped && i.Error is UploadSourceException { Reason: UploadSkipReason.KeptExisting });
 
     /// <summary>Shows (or brings forward) the preview of <paramref name="operation"/>, owned by <paramref name="owner"/>.</summary>

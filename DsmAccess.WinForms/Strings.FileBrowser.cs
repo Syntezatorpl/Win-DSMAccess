@@ -54,6 +54,8 @@ internal static partial class Strings
         FileCommandStatus.NotInFolder => FsNotAtRoot,
         FileCommandStatus.NothingSelected => FsNothingSelected,
         FileCommandStatus.OneItemNeeded => FsOneItemNeeded,
+        FileCommandStatus.SameFolder => FsSameFolder,
+        FileCommandStatus.IntoItself => FsIntoItself,
         _ => string.Empty,
     };
 }

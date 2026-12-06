@@ -361,6 +361,12 @@ public enum FileCommandStatus
 
     /// <summary>An operation of the session works on the same items; nothing was sent (<see cref="FileCommandResult.Conflict"/>).</summary>
     Conflict,
+
+    /// <summary>The items are already in the destination folder (<see cref="NasPasteProblem.SameFolder"/>); nothing was sent.</summary>
+    SameFolder,
+
+    /// <summary>The destination is one of the folders or lies inside one (<see cref="NasPasteProblem.IntoItself"/>); nothing was sent.</summary>
+    IntoItself,
 }
 
 /// <summary>
@@ -441,10 +447,18 @@ public sealed class FileBrowserCommands(FileBrowserNavigator navigator, FileOper
             return await RunOperationAsync(service.DeleteOperation(context.Selection.Select(i => i.Path).ToList()));
         });
 
-    /// <summary>Copies or moves <paramref name="sources"/> (paths frozen when they were marked) into the displayed folder.</summary>
+    /// <summary>
+    /// Copies or moves <paramref name="sources"/> (paths frozen when they were copied or cut) into the displayed folder. Items that are
+    /// already there, and a folder pasted into itself, are refused before anything is sent (<see cref="NasPasteRules"/>).
+    /// </summary>
     public Task<FileCommandResult> PasteAsync(IReadOnlyList<string> sources, bool move, Func<FileActionContext, Task<FileConflictPolicy?>> askPolicy) =>
         RunAsync(move ? "move" : "copy", [], requireFolder: true, selectionRule: SelectionRule.Any, async context =>
         {
+            if (Refusal(sources, context.Path!) is { } refused)
+            {
+                return refused;
+            }
+
             if (await askPolicy(context) is not { } policy)
             {
                 return Step.Declined;
@@ -452,6 +466,43 @@ public sealed class FileBrowserCommands(FileBrowserNavigator navigator, FileOper
 
             return await RunOperationAsync(service.CopyMoveOperation(sources, context.Path!, move, policy));
         });
+
+    /// <summary>
+    /// Copies or moves the selected items of the displayed folder into a folder the user chooses (<paramref name="chooseDestination"/>:
+    /// the frozen context in, the NAS folder out, null to cancel). The displayed folder is reloaded afterwards when it is still shown.
+    /// </summary>
+    public Task<FileCommandResult> TransferToAsync(
+        IEnumerable<FileStationItem> selection,
+        bool move,
+        Func<FileActionContext, Task<string?>> chooseDestination,
+        Func<FileActionContext, string, Task<FileConflictPolicy?>> askPolicy) =>
+        RunAsync(move ? "move" : "copy", selection, requireFolder: true, selectionRule: SelectionRule.AtLeastOne, async context =>
+        {
+            if (await chooseDestination(context) is not { Length: > 0 } destination)
+            {
+                return Step.Declined;
+            }
+
+            var sources = context.Selection.Select(i => i.Path).ToList();
+            if (Refusal(sources, destination) is { } refused)
+            {
+                return refused;
+            }
+
+            if (await askPolicy(context, destination) is not { } policy)
+            {
+                return Step.Declined;
+            }
+
+            return await RunOperationAsync(service.CopyMoveOperation(sources, destination, move, policy));
+        });
+
+    private static Step? Refusal(IReadOnlyCollection<string> sources, string destination) => NasPasteRules.Check(sources, destination) switch
+    {
+        NasPasteProblem.SameFolder => Step.Problem(FileCommandStatus.SameFolder),
+        NasPasteProblem.IntoItself => Step.Problem(FileCommandStatus.IntoItself),
+        _ => null,
+    };
 
     /// <summary>Registers the operation (one authoritative entry: an overlapping start is refused) and waits until it settles.</summary>
     private async Task<Step> RunOperationAsync(OperationRequest request)
@@ -473,11 +524,14 @@ public sealed class FileBrowserCommands(FileBrowserNavigator navigator, FileOper
 
     private enum SelectionRule { Any, AtLeastOne, ExactlyOne }
 
-    private enum StepKind { Declined, Done, Operation, Refused }
+    private enum StepKind { Declined, Done, Operation, Refused, Problem }
 
-    private sealed record Step(StepKind Kind, string? Focus = null, OperationSnapshot? Operation = null, TrackedOperation? Conflict = null)
+    private sealed record Step(
+        StepKind Kind, string? Focus = null, OperationSnapshot? Operation = null, TrackedOperation? Conflict = null, FileCommandStatus Status = FileCommandStatus.Done)
     {
         public static Step Declined { get; } = new(StepKind.Declined);
+
+        public static Step Problem(FileCommandStatus status) => new(StepKind.Problem, Status: status);
 
         public static Step Done(string? focus) => new(StepKind.Done, focus);
 
@@ -539,6 +593,8 @@ public sealed class FileBrowserCommands(FileBrowserNavigator navigator, FileOper
                 return new FileCommandResult(FileCommandStatus.Cancelled, context);
             case StepKind.Refused:
                 return new FileCommandResult(FileCommandStatus.Conflict, context, Conflict: step.Conflict);
+            case StepKind.Problem:
+                return new FileCommandResult(step.Status, context);
         }
 
         var ended = step.Operation;

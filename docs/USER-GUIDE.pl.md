@@ -120,8 +120,22 @@ W oknach postępu:
 ## Pliki (File Station)
 
 - Zmiana nazwy (F2) dotyczy dokładnie jednego elementu. Usuń pyta przed trwałym usunięciem elementów.
-- Ctrl+V wysyła pliki i foldery skopiowane w Eksploratorze plików. Ctrl+Shift+C i Ctrl+Shift+X tylko oznaczają elementy na NAS-ie,
-  a pole stanu podaje ich liczbę. Ctrl+Shift+V w folderze docelowym kopiuje je albo przenosi.
+- Jeden schowek obsługuje NAS i Windows. Kopiuj (Ctrl+C) i Wytnij (Ctrl+X) umieszczają zaznaczone elementy w schowku Windows; nic nie
+  jest jeszcze wysyłane ani usuwane. Wklej (Ctrl+V) w innym folderze na NAS-ie kopiuje je albo przenosi na NAS-ie. Wklej w Eksploratorze
+  plików albo na pulpicie przenosi je na ten komputer. Zaraz po skopiowaniu lub wycięciu program podaje elementy, których Windows nie
+  przyjmie: nazwę niedozwoloną w Windows albo ścieżkę dłuższą niż 259 znaków liczonych od wklejanego folderu.
+- Wklej (Ctrl+V) w module Pliki przyjmuje też pliki i foldery skopiowane albo wycięte w Eksploratorze plików i wysyła je do bieżącego
+  folderu. Po wycięciu plik jest usuwany z tego komputera dopiero wtedy, gdy NAS pokazuje go w wysłanym rozmiarze, a plik nie zmienił
+  się tutaj w międzyczasie. Zaznaczony folder jest usuwany tylko wtedy, gdy został pusty.
+- Po wycięciu w module Pliki i wklejeniu w Eksploratorze plików oryginały na NAS-ie są usuwane dopiero wtedy, gdy Windows zgłosi
+  wklejenie jako zakończone przeniesienie, tylko elementy, które dotarły w całości, i tylko gdy NAS pokazuje je bez zmian. Wycięte
+  elementy można wkleić jeden raz.
+- Każde wklejenie jest operacją programu (Ctrl+Shift+T) z postępem i wynikiem, także wklejenie w Eksploratorze plików. Nie zamykaj
+  programu, zanim to wklejenie się skończy, bo pliki płyną z NAS-a przez program. Wylogowanie opróżnia schowek, jeśli nadal są w nim
+  elementy z NAS-a.
+- Kopiuj do (Ctrl+Shift+C) i Przenieś do (Ctrl+Shift+X) otwierają okno „Wybierz folder na NAS-ie”. Wybierz folder na liście albo wpisz
+  jego ścieżkę, na przykład /dane/zdjęcia, i naciśnij Enter. Wklejenie elementów do ich własnego folderu albo folderu do niego samego
+  jest odrzucane, zanim cokolwiek zostanie wysłane.
 - Gdy w folderze docelowym są już elementy o tych samych nazwach, wybierz „Zachowaj istniejący element” albo „Zastąp istniejący
   element”. Jeśli program mógł sprawdzić tylko część dużego folderu, mówi o tym uwaga, a wybór dotyczy wtedy także nazw, których nie
   wykrył.

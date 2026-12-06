@@ -10,6 +10,15 @@ public enum OperationKind
     Delete,
     Compress,
     Extract,
+
+    /// <summary>Upload of items cut in Windows: the originals on this computer are deleted once the NAS holds them.</summary>
+    MoveFromComputer,
+
+    /// <summary>Items copied in the program and pasted in Windows (File Explorer reads them through the clipboard).</summary>
+    CopyToComputer,
+
+    /// <summary>Items cut in the program and pasted in Windows: the originals on the NAS are deleted once Windows confirms the paste.</summary>
+    MoveToComputer,
 }
 
 /// <summary>
@@ -197,8 +206,12 @@ public sealed record OperationTarget
 
     public IReadOnlyList<OperationResource> Resources { get; }
 
-    /// <summary>True when the operation changes the NAS (everything but a download).</summary>
-    public bool ChangesNas => Kind != OperationKind.Download;
+    /// <summary>True when the operation changes the NAS (everything but a download and a copy to this computer).</summary>
+    public bool ChangesNas => Kind is not (OperationKind.Download or OperationKind.CopyToComputer);
+
+    /// <summary>True for the transfers between this computer and the NAS, which move bytes rather than run a task on the NAS.</summary>
+    public bool IsTransfer => Kind is OperationKind.Download or OperationKind.Upload or OperationKind.MoveFromComputer
+        or OperationKind.CopyToComputer or OperationKind.MoveToComputer;
 
     public bool ConflictsWith(OperationTarget other) => Resources.Any(a => other.Resources.Any(a.Overlaps));
 }
@@ -233,6 +246,9 @@ public sealed record OperationSnapshot
     /// <summary>True when the user asked to cancel during the current or an earlier run.</summary>
     public bool CancelWasRequested { get; init; }
 
+    /// <summary>For a move between this computer and the NAS: what happened to the originals; null for every other operation.</summary>
+    public SourceRemoval? Removal { get; init; }
+
     /// <summary>True while an explicit reconciliation reads the NAS task status.</summary>
     public bool Checking { get; init; }
 
@@ -249,6 +265,9 @@ public sealed record OperationResult(
     IReadOnlyList<OperationItemResult>? Items = null,
     bool ItemsReported = false)
 {
+    /// <summary>For a move between this computer and the NAS: what happened to the originals.</summary>
+    public SourceRemoval? Removal { get; init; }
+
     public static OperationResult Unknown(OperationReason reason, Exception? error = null, IReadOnlyList<OperationItemResult>? items = null) =>
         new(OperationState.OutcomeUnknown, reason, error, items, items is not null);
 
@@ -293,4 +312,58 @@ public enum ItemRunEnd
 
     /// <summary>The session ended.</summary>
     Aborted,
+}
+
+/// <summary>What happened to the originals of a move between this computer and the NAS, after the transfer.</summary>
+public enum RemovalOutcome
+{
+    /// <summary>Every original whose copy was confirmed was deleted (originals that were not transferred stay, as the items say).</summary>
+    Removed,
+
+    /// <summary>Some originals were deleted, others kept (see <see cref="SourceRemoval.Kept"/>).</summary>
+    PartlyRemoved,
+
+    /// <summary>No original was deleted.</summary>
+    NotRemoved,
+
+    /// <summary>The deletion was requested on the NAS, but its outcome is not known.</summary>
+    Unknown,
+}
+
+/// <summary>Why an original of a move was kept.</summary>
+public enum SourceKeptReason
+{
+    /// <summary>The NAS did not show the copy with the size that was sent, or could not be asked.</summary>
+    NotConfirmedOnNas,
+
+    /// <summary>The original changed after it was transferred (size or modification time).</summary>
+    ChangedSinceTransfer,
+
+    /// <summary>Windows did not confirm the paste, so the paste may not have completed.</summary>
+    PasteNotConfirmed,
+
+    /// <summary>The folder still holds items that were not moved.</summary>
+    FolderNotEmpty,
+
+    /// <summary>Deleting it failed (see the inner exception).</summary>
+    DeleteFailed,
+}
+
+/// <summary>An original that a move kept, and why.</summary>
+public sealed class SourceKeptException(SourceKeptReason reason, string path, Exception? inner = null)
+    : Exception($"Kept: {reason}.", inner)
+{
+    public SourceKeptReason Reason { get; } = reason;
+
+    public string Path { get; } = path;
+}
+
+/// <summary>
+/// The deletion of the originals after a move: how many were deleted, which were kept and why (<see cref="SourceKeptException"/> as the
+/// error of each kept item), and the error of a deletion that failed as a whole.
+/// </summary>
+public sealed record SourceRemoval(RemovalOutcome Outcome, int Removed, IReadOnlyList<OperationItemResult> Kept, Exception? Error = null)
+{
+    public static SourceRemoval From(int removed, IReadOnlyList<OperationItemResult> kept, Exception? error = null) => new(
+        removed == 0 ? RemovalOutcome.NotRemoved : kept.Count == 0 ? RemovalOutcome.Removed : RemovalOutcome.PartlyRemoved, removed, kept, error);
 }

@@ -568,6 +568,89 @@ public sealed class DsmTransport : IDisposable
             api, method, parameters, destinationPath, progress, pathSuffix, new TransferTimeouts { Response = idleTimeout, Idle = idleTimeout },
             expectation, cancellationToken);
 
+    /// <summary>
+    /// Streams one downloaded file into <paramref name="sink"/> instead of a local file (File Explorer reads it while it arrives). The
+    /// answer is judged like every download (a DSM error or a sign-in page is never passed on as content), and when the NAS announced a
+    /// length, every byte of it must arrive and no more: a cut or longer answer ends with <see cref="TransferIntegrityException"/>.
+    /// Returns the number of bytes written; <paramref name="sink"/> is neither completed nor disposed here.
+    /// </summary>
+    public async Task<long> DownloadToStreamAsync(
+        DsmApi api,
+        string method,
+        IReadOnlyDictionary<string, DsmParameter>? parameters,
+        Stream sink,
+        TransferTimeouts? timeouts = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(sink);
+        var resolved = await ResolveAsync(api, cancellationToken).ConfigureAwait(false);
+        var query = BuildParameters(resolved, method, parameters, authenticated: true);
+        var url = BuildUrl(resolved.Path, query);
+        using var watchdog = new TransferWatchdog(timeouts, TransferStall.Response, cancellationToken);
+        try
+        {
+            return await ExecuteAsync(
+                () => new HttpRequestMessage(HttpMethod.Get, url),
+                HttpCompletionOption.ResponseHeadersRead,
+                Timeout.InfiniteTimeSpan,
+                async (response, token) =>
+                {
+                    watchdog.Enter(TransferStall.Idle);
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        throw new DsmException(DsmErrorKind.InvalidResponse, $"HTTP {(int)response.StatusCode}.");
+                    }
+
+                    await using var stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
+                    Stream source = timeouts is null ? stream : new IdleResetStream(stream, watchdog);
+                    var classified = await DownloadClassifier.ClassifyAsync(
+                        source, DownloadResponseFacts.From(response), DownloadExpectation.UserFile, Limits.MaxErrorBodyBytes, token).ConfigureAwait(false);
+                    if (classified.Envelope is { } envelope)
+                    {
+                        using (envelope)
+                        {
+                            ObserveSessionEnd(envelope, query.GetValueOrDefault("_sid"));
+                            throw DsmEnvelope.MapError(envelope.Error);
+                        }
+                    }
+
+                    if (classified.Rejection is { } rejection)
+                    {
+                        throw rejection;
+                    }
+
+                    var expected = response.Content.Headers.ContentLength;
+                    var content = classified.Content!;
+                    var buffer = new byte[81920];
+                    long written = 0;
+                    int read;
+                    while ((read = await content.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
+                    {
+                        written += read;
+                        if (expected is { } limit && written > limit)
+                        {
+                            throw new TransferIntegrityException($"Too long transfer: expected {limit} bytes, received more.", limit, written);
+                        }
+
+                        await sink.WriteAsync(buffer.AsMemory(0, read), token).ConfigureAwait(false);
+                    }
+
+                    if (expected is { } length && written != length)
+                    {
+                        throw new TransferIntegrityException($"Incomplete transfer: expected {length} bytes, received {written}.", length, written);
+                    }
+
+                    return written;
+                },
+                watchdog.Token,
+                pauseWhileAsking: watchdog).ConfigureAwait(false);
+        }
+        catch (DsmException ex) when (ex.Kind == DsmErrorKind.Cancelled && !cancellationToken.IsCancellationRequested && watchdog.Expired is { } stall)
+        {
+            throw watchdog.StallError(stall, ex, "download");
+        }
+    }
+
     private async Task<long> DownloadCoreAsync(
         DsmApi api,
         string method,

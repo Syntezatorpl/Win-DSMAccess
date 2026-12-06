@@ -2,6 +2,16 @@
 
 This file lists the changes in each released version of DSM Access for Windows, newest first.
 
+## Unreleased
+
+- Files (File Station): one set of Copy (Ctrl+C), Cut (Ctrl+X) and Paste (Ctrl+V) on the Windows clipboard replaces "Paste files from
+  Windows" and the separate copy, move and paste on the NAS (Ctrl+Shift+V is gone). Items copied or cut in the program can be pasted in
+  another NAS folder or in File Explorer; files copied or cut in File Explorer can be pasted into a NAS folder. Every paste, in File
+  Explorer too, is an operation of the program with its progress and result. After Cut, the originals are deleted only for items
+  confirmed whole at the destination and unchanged at the source.
+- Files: Copy to (Ctrl+Shift+C) and Move to (Ctrl+Shift+X) open a NAS folder chooser where the folder can also be typed as a path.
+- Choose a folder on the NAS: the folder path can be typed; Enter chooses the typed folder once the NAS has listed it.
+
 ## 1.0.0 (2026-12-04)
 
 The first public release: a Windows port of DSM Access 1.4 for macOS by Mathieu Martin, written in C# with Windows Forms, with a Polish

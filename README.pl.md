@@ -21,8 +21,8 @@ gdy na serwerze jest zainstalowany odpowiedni pakiet DSM, a zalogowane konto mo�
   aktywne połączenia, otwarte pliki, pule pamięci masowej, wolumeny, dyski fizyczne oraz urządzenia zewnętrzne USB i eSATA.
 - Pliki (File Station): przeglądanie folderów, pobieranie plików (kilka zaznaczonych elementów jako jeden ZIP), wysyłanie plików i
   folderów, tworzenie, zmiana nazwy i usuwanie, kopiowanie i przenoszenie na NAS-ie, wyszukiwanie, właściwości, ulubione, archiwa ZIP i
-  rozpakowywanie, linki udostępniania oraz zadania w tle na NAS-ie. Pliki skopiowane w Eksploratorze plików można wkleić do folderu na
-  NAS-ie skrótem Ctrl+V.
+  rozpakowywanie, linki udostępniania oraz zadania w tle na NAS-ie. Kopiuj, Wytnij i Wklej (Ctrl+C, Ctrl+X, Ctrl+V) działają przez
+  schowek Windows w obie strony: między folderami na NAS-ie oraz między NAS-em a Eksploratorem plików.
 - Download Station: dodawanie zadań pobierania z adresu, linku magnet albo pliku .torrent, wstrzymywanie, wznawianie i usuwanie.
 - Administracja NAS-em: konta użytkowników, grupy i członkostwo, foldery udostępnione i ich uprawnienia, usługi plików z ustawieniami SMB,
   dzienniki systemowe, blokowanie adresów IP oraz aktualizacja DSM (online albo z pliku .pat).

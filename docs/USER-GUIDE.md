@@ -122,8 +122,21 @@ In progress windows:
 ## Files (File Station)
 
 - Rename (F2) works on exactly one item. Delete asks before it deletes the items permanently.
-- Ctrl+V uploads the files and folders copied in File Explorer. Ctrl+Shift+C and Ctrl+Shift+X only mark items on the NAS, and the status
-  says how many. Ctrl+Shift+V in the target folder then copies or moves them.
+- One clipboard serves the NAS and Windows. Copy (Ctrl+C) and Cut (Ctrl+X) put the selected items on the Windows clipboard; nothing is
+  sent or deleted yet. Paste (Ctrl+V) in another folder of the NAS copies or moves them on the NAS. Paste in File Explorer, or on the
+  desktop, brings them to this computer. Right after Copy or Cut the program says which items Windows cannot receive: a name that
+  Windows does not allow, or a path longer than 259 characters counted from the pasted folder.
+- Paste (Ctrl+V) in Files also takes the files and folders copied or cut in File Explorer and uploads them into the current folder. After
+  Cut, a file is deleted from this computer only when the NAS shows it with the size that was sent and the file did not change here in
+  the meantime. A selected folder is deleted only when it ended up empty.
+- After Cut in Files and Paste in File Explorer, the originals on the NAS are deleted only when Windows reports the paste as a completed
+  move, only the items that arrived whole, and only when the NAS shows them unchanged. Cut items can be pasted once.
+- Every paste is an operation of the program (Ctrl+Shift+T) with its progress and result, a paste in File Explorer too. Keep the program
+  open until that paste ends, because the files come from the NAS through it. Signing out empties the clipboard if it still holds items
+  of the NAS.
+- Copy to (Ctrl+Shift+C) and Move to (Ctrl+Shift+X) open "Choose a folder on the NAS". Choose the folder in the list, or type its path,
+  such as /data/photos, and press Enter. Pasting items into their own folder, or a folder into itself, is refused before anything is
+  sent.
 - When items with the same names already exist in the target folder, choose "Keep existing item" or "Replace existing item". If the
   program could check only part of a large folder, a note says so, and the choice then applies also to names it did not find.
 - Copy, move, delete, compress and extract run as tasks on the NAS, and they go on when you close the window. The NAS often does not
