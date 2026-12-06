@@ -116,12 +116,15 @@ Zmiany:
 - Ctrl+S: Pobierz. Zapisuje zaznaczone elementy na tym komputerze; kilka elementów albo folder jest pobieranych jako jeden plik ZIP.
 - F2: Zmień nazwę.
 - Delete: Usuń. Program najpierw pyta.
-- F2 i Delete działają tylko wtedy, gdy fokus jest na liście.
+- F2, Delete, Ctrl+C i Ctrl+X działają tylko wtedy, gdy fokus jest na liście.
 - Ctrl+N: Nowy folder.
 - Ctrl+O: Wyślij pliki. Ctrl+Shift+O: Wyślij folder.
-- Ctrl+V: Wklej pliki z Windows. Wysyła do bieżącego folderu pliki i foldery skopiowane w Eksploratorze plików.
-- Ctrl+Shift+C: Kopiuj na NAS-ie. Ctrl+Shift+X: Przenieś na NAS-ie. Oba tylko oznaczają zaznaczone elementy.
-- Ctrl+Shift+V: Wklej na NAS-ie. Kopiuje albo przenosi oznaczone elementy do bieżącego folderu.
+- Ctrl+C: Kopiuj. Ctrl+X: Wytnij. Zaznaczone elementy trafiają do schowka Windows. Wkleisz je w innym folderze na NAS-ie albo w
+  Eksploratorze plików.
+- Ctrl+V: Wklej, do bieżącego folderu. Elementy skopiowane albo wycięte na NAS-ie są kopiowane albo przenoszone na NAS-ie. Pliki
+  skopiowane albo wycięte w Eksploratorze plików są wysyłane; po wycięciu są przenoszone.
+- Ctrl+Shift+C: Kopiuj do. Ctrl+Shift+X: Przenieś do. Oba otwierają okno „Wybierz folder na NAS-ie”, w którym wybierasz folder albo
+  wpisujesz jego ścieżkę.
 - Ctrl+Shift+Z: Utwórz archiwum ZIP. Ctrl+Shift+E: Rozpakuj archiwum.
 
 Narzędzia:
@@ -140,7 +143,8 @@ W oknach otwieranych z modułu Pliki:
 - Wyniki wyszukiwania: Enter na wyniku to „Przejdź do lokalizacji”.
 - Ulubione: Enter to „Przejdź”, a Delete to „Usuń z ulubionych”.
 - Linki udostępniania: Delete usuwa zaznaczone linki.
-- Wybierz folder na NAS-ie: Enter otwiera zaznaczony folder.
+- Wybierz folder na NAS-ie: Enter na liście otwiera zaznaczony folder. W polu „Ścieżka folderu” możesz wpisać ścieżkę, na przykład
+  /dane/zdjęcia: Enter wybiera ten folder, a „Przejdź” tylko go otwiera.
 - Pliki otwarte z NAS-a: Enter to „Otwórz ponownie”, a Delete to „Usuń z listy”.
 
 ## System i pamięć masowa

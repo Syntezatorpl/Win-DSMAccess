@@ -30,13 +30,9 @@ internal static partial class Strings
     public static string FsDownload => L("FsDownload");
     public static string FsUploadFiles => L("FsUploadFiles");
     public static string FsUploadFolder => L("FsUploadFolder");
-    public static string FsPasteClipboard => L("FsPasteClipboard");
     public static string FsNewFolder => L("FsNewFolder");
     public static string FsRename => L("FsRename");
     public static string FsDelete => L("FsDelete");
-    public static string FsCopyNas => L("FsCopyNas");
-    public static string FsMoveNas => L("FsMoveNas");
-    public static string FsPasteNas => L("FsPasteNas");
     public static string FsRefresh => L("FsRefresh");
     public static string FsParent => L("FsParent");
     public static string FsPrevPage => L("FsPrevPage");
@@ -54,10 +50,6 @@ internal static partial class Strings
     public static string FsNothingSelected => L("FsNothingSelected");
     public static string FsOneItemNeeded => L("FsOneItemNeeded");
     public static string FsClipboardEmpty => L("FsClipboardEmpty");
-    public static string FsNasClipboardEmpty => L("FsNasClipboardEmpty");
-    public static string FsNasClipboardSet(int count, bool move) => move
-        ? L("FsNasClipboardSet.1", ("count", count))
-        : L("FsNasClipboardSet.2", ("count", count));
 
     public static string FsRenameLabel => L("FsRenameLabel");
     public static string FsRenameName => NameOf(FsRenameLabel);
@@ -129,6 +121,7 @@ internal static partial class Strings
 {
     public static string ConflictTitlePaste(string path) => L("ConflictTitlePaste", ("path", path));
     public static string ConflictTitleMove(string path) => L("ConflictTitleMove", ("path", path));
+    public static string ConflictTitleCopy(string path) => L("ConflictTitleCopy", ("path", path));
     public static string ConflictSummary(int count) => count switch
     {
         0 => L("ConflictSummary.0"),
@@ -146,15 +139,7 @@ internal static partial class Strings
         var seen = scan.ReportedTotal is { } total
             ? L("ConflictScanIncomplete.1", ("listed", scan.Listed), ("total", total), ("folder", folder))
             : L("ConflictScanIncomplete.2", ("listed", scan.Listed), ("folder", folder));
-        var why = scan.Gap switch
-        {
-            FolderScanGap.TotalMissing => L("ConflictScanIncomplete.TotalMissing"),
-            FolderScanGap.OffsetIgnored => L("ConflictScanIncomplete.OffsetIgnored"),
-            FolderScanGap.TotalChanged => L("ConflictScanIncomplete.TotalChanged"),
-            FolderScanGap.EndedBeforeTotal => L("ConflictScanIncomplete.EndedBeforeTotal"),
-            FolderScanGap.LimitReached => L("ConflictScanIncomplete.LimitReached"),
-            _ => string.Empty,
-        };
+        var why = ScanGapText(scan.Gap);
         return seen + " " + why + " " + L("ConflictScanIncomplete.8");
     }
 
@@ -172,4 +157,6 @@ internal static partial class Strings
     public static string ConflictPasteButtonName => Plain(ConflictPasteButton);
     public static string ConflictMoveButton => L("ConflictMoveButton");
     public static string ConflictMoveButtonName => Plain(ConflictMoveButton);
+    public static string ConflictCopyButton => L("ConflictCopyButton"); // "&Conflicting names" holds C in English
+    public static string ConflictCopyButtonName => Plain(ConflictCopyButton);
 }

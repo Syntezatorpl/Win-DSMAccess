@@ -24,6 +24,9 @@ internal static partial class Strings
         OperationKind.Delete => L("OpKind.Delete"),
         OperationKind.Compress => L("OpKind.Compress"),
         OperationKind.Save => L("OpKind.Save"),
+        OperationKind.MoveFromComputer => L("OpKind.MoveFromComputer"),
+        OperationKind.CopyToComputer => L("OpKind.CopyToComputer"),
+        OperationKind.MoveToComputer => L("OpKind.MoveToComputer"),
         _ => L("OpKind.Other"),
     };
 
@@ -64,6 +67,9 @@ internal static partial class Strings
             OperationKind.Delete => L("OpPhrase.Delete", ("first", first), ("more", more)),
             OperationKind.Compress => L("OpPhrase.Compress", ("first", first), ("more", more), ("destination", t.Destination)),
             OperationKind.Save => L("OpPhrase.Save", ("first", first)),
+            OperationKind.MoveFromComputer => L("OpPhrase.MoveFromComputer", ("first", first), ("more", more), ("destination", t.Destination)),
+            OperationKind.CopyToComputer => L("OpPhrase.CopyToComputer", ("first", first), ("more", more)),
+            OperationKind.MoveToComputer => L("OpPhrase.MoveToComputer", ("first", first), ("more", more)),
             _ => L("OpPhrase.Other", ("first", first), ("destination", t.Destination)),
         };
     }
@@ -117,7 +123,7 @@ internal static partial class Strings
             case OperationState.Queued:
                 return L("OpProgress.2");
             case OperationState.CancelRequested:
-                return s.Target.ChangesNas && s.Target.Kind is not (OperationKind.Upload or OperationKind.Save)
+                return !s.Target.IsTransfer
                     ? L("OpProgress.3")
                     : L("OpProgress.4");
         }
@@ -177,6 +183,8 @@ internal static partial class Strings
             OperationKind.Download => DownloadOutcome(s),
             OperationKind.Upload => UploadOutcome(s),
             OperationKind.Save => SaveOutcome(s),
+            OperationKind.MoveFromComputer => UploadOutcome(s) + RemovalText(s),
+            OperationKind.CopyToComputer or OperationKind.MoveToComputer => ExportOutcome(s) + RemovalText(s),
             _ => TaskOutcome(s),
         };
         if (s.State == OperationState.Succeeded && s.CancelWasRequested)
@@ -297,6 +305,69 @@ internal static partial class Strings
 
     /// <summary>Where the user decides about a copy that is not saved by itself.</summary>
     private static string ChooseInOpenedFiles => L("ChooseInOpenedFiles");
+
+    /// <summary>
+    /// A paste in Windows. The program knows what it handed over (every byte of a file, checked against its size on the NAS), not
+    /// what Windows wrote, so the texts say "handed over".
+    /// </summary>
+    private static string ExportOutcome(OperationSnapshot s)
+    {
+        var files = s.Items.Count(i => i.Outcome != OperationItemOutcome.Skipped);
+        var handed = s.CountItems(OperationItemOutcome.Succeeded);
+        var bytes = s.Progress?.ProcessedBytes is { } b ? " (" + FormatSize(b) + ")" : string.Empty;
+        var before = L("ExportOutcome.Before", ("handed", handed), ("files", files));
+        return s.State switch
+        {
+            OperationState.Succeeded => L("ExportOutcome.Succeeded", ("handed", handed), ("bytes", bytes)),
+            OperationState.PartiallySucceeded => L("ExportOutcome.PartiallySucceeded", ("handed", handed), ("files", files), ("bytes", bytes))
+                + NotHandedOver(s) + SkippedText(s),
+            OperationState.Failed when s.Items.All(i => i.Outcome is OperationItemOutcome.NotAttempted or OperationItemOutcome.Skipped) =>
+                L("ExportOutcome.NothingTaken") + SkippedText(s),
+            OperationState.Failed => L("ExportOutcome.Failed") + Why(s.Error) + NotHandedOver(s) + SkippedText(s),
+            OperationState.CancelledConfirmed when s.Reason == OperationReason.SessionEnded => L("ExportOutcome.SessionEnded") + before,
+            OperationState.CancelledConfirmed => L("ExportOutcome.Cancelled") + before,
+            _ => Unknown(s),
+        };
+    }
+
+    /// <summary>Files Windows did not receive completely: not asked for, interrupted, or failed with the reason.</summary>
+    private static string NotHandedOver(OperationSnapshot s)
+    {
+        var missing = s.Items.Where(i => i.Outcome is not (OperationItemOutcome.Succeeded or OperationItemOutcome.Skipped)).ToList();
+        if (missing.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var listed = string.Join("; ", missing.Take(ListedItems).Select(i => i.Name + " – " + (i.Error is null ? OpItemOutcome(i.Outcome) : FileStationForm.ErrorText(i.Error))));
+        var rest = missing.Count > ListedItems ? L("NotHandedOver.More", ("more", missing.Count - ListedItems)) : string.Empty;
+        return L("NotHandedOver.List", ("count", missing.Count), ("listed", listed), ("rest", rest));
+    }
+
+    /// <summary>What a move did with the originals: deleted, kept (each with its reason) or unknown.</summary>
+    private static string RemovalText(OperationSnapshot s)
+    {
+        if (s.Removal is not { } removal)
+        {
+            return string.Empty;
+        }
+
+        var local = s.Target.Kind == OperationKind.MoveFromComputer;
+        var kept = removal.Kept;
+        var listed = string.Join("; ", kept.Take(ListedItems).Select(i => i.Name + " – " + (i.Error is null ? OpItemOutcome(i.Outcome) : FileStationForm.ErrorText(i.Error))));
+        var rest = kept.Count > ListedItems ? L("RemovalText.More", ("more", kept.Count - ListedItems)) : string.Empty;
+        var keptText = kept.Count == 0 ? "." : L("RemovalText.Kept", ("count", kept.Count), ("listed", listed), ("rest", rest));
+        return removal.Outcome switch
+        {
+            RemovalOutcome.Removed or RemovalOutcome.PartlyRemoved => (local
+                ? L("RemovalText.RemovedLocal", ("removed", removal.Removed))
+                : L("RemovalText.RemovedNas", ("removed", removal.Removed))) + keptText,
+            RemovalOutcome.Unknown => L("RemovalText.Unknown") + Why(removal.Error),
+            _ => (local
+                ? L("RemovalText.NotRemovedLocal")
+                : L("RemovalText.NotRemovedNas")) + keptText + (kept.Count == 0 ? Why(removal.Error) : string.Empty),
+        };
+    }
 
     /// <summary>The items not sent because of their local source, each with its reason.</summary>
     private static string SkippedText(OperationSnapshot s)
@@ -472,7 +543,7 @@ internal static partial class Strings
                 lines.Add(L("OpDetails.11", ("more", s.Items.Count - 50)));
             }
         }
-        else if (!s.ItemsReported && s.Target.Kind is not (OperationKind.Download or OperationKind.Upload or OperationKind.Save))
+        else if (!s.ItemsReported && !s.Target.IsTransfer)
         {
             lines.Add(L("OpDetails.12"));
         }

@@ -50,7 +50,6 @@ internal sealed class FileStationForm : Form
 
     /// <summary>The view rendered in the controls (the navigator's committed view at the time of the last render).</summary>
     private FileBrowserView? _view;
-    private (IReadOnlyList<string> Paths, bool Move)? _nasClipboard;
 
     public FileStationForm(AppSession session)
     {
@@ -76,15 +75,16 @@ internal sealed class FileStationForm : Form
             Item(Strings.FsDownload, Keys.Control | Keys.S, (_, _) => _ = DownloadSelectionAsync()),
             FolderAction(Strings.FsUploadFiles, Keys.Control | Keys.O, (_, _) => _ = UploadFilesDialogAsync()),
             FolderAction(Strings.FsUploadFolder, Keys.Control | Keys.Shift | Keys.O, (_, _) => _ = UploadFolderDialogAsync()),
-            FolderAction(Strings.FsPasteClipboard, Keys.Control | Keys.V, (_, _) => _ = PasteFromWindowsClipboardAsync()),
+            new ToolStripSeparator(),
+            FolderAction(Strings.FsCut, Keys.Control | Keys.X, (_, _) => _ = PlaceOnClipboardAsync(move: true), mutates: false),
+            FolderAction(Strings.FsCopy, Keys.Control | Keys.C, (_, _) => _ = PlaceOnClipboardAsync(move: false), mutates: false),
+            FolderAction(Strings.FsPaste, Keys.Control | Keys.V, (_, _) => _ = PasteAsync()),
+            FolderAction(Strings.FsCopyTo, Keys.Control | Keys.Shift | Keys.C, (_, _) => _ = TransferToAsync(move: false)),
+            FolderAction(Strings.FsMoveTo, Keys.Control | Keys.Shift | Keys.X, (_, _) => _ = TransferToAsync(move: true)),
             new ToolStripSeparator(),
             FolderAction(Strings.FsNewFolder, Keys.Control | Keys.N, (_, _) => _ = NewFolderAsync()),
             FolderAction(Strings.FsRename, Keys.F2, (_, _) => _ = RenameSelectionAsync()),
             FolderAction(Strings.FsDelete, Keys.Delete, (_, _) => _ = DeleteSelectionAsync()),
-            new ToolStripSeparator(),
-            FolderAction(Strings.FsCopyNas, Keys.Control | Keys.Shift | Keys.C, (_, _) => MarkForNasPaste(move: false), mutates: false),
-            FolderAction(Strings.FsMoveNas, Keys.Control | Keys.Shift | Keys.X, (_, _) => MarkForNasPaste(move: true), mutates: false),
-            FolderAction(Strings.FsPasteNas, Keys.Control | Keys.Shift | Keys.V, (_, _) => _ = PasteOnNasAsync()),
             new ToolStripSeparator(),
             Item(Strings.FsCloseWindow, null, (_, _) => Close()),
         ]);
@@ -492,11 +492,16 @@ internal sealed class FileStationForm : Form
     private void Announce(string text, NoticeKind kind) => Notify(text, kind);
 
     /// <summary>
-    /// Delete and F2 act on the selected items, so they act only while the list has the focus. They are menu shortcuts of the whole
-    /// window; pressed in the path or status box or on a button they would start "delete the selection" although the user is not in the list.
+    /// Delete, F2, Ctrl+C and Ctrl+X act on the selected items, so they act only while the list has the focus. They are menu shortcuts of
+    /// the whole window; pressed in the path or status box or on a button they would act on a selection the user is not in (and in a text box
+    /// Ctrl+C must copy the text). Ctrl+V pastes into the displayed folder from anywhere but a text box, where it belongs to the box.
     /// </summary>
-    internal static bool ShortcutAppliesTo(Keys keyData, Control? focused) =>
-        keyData is not (Keys.Delete or Keys.F2) || focused is ListView;
+    internal static bool ShortcutAppliesTo(Keys keyData, Control? focused) => keyData switch
+    {
+        Keys.Delete or Keys.F2 or (Keys.Control | Keys.C) or (Keys.Control | Keys.X) => focused is ListView,
+        Keys.Control | Keys.V => focused is not TextBoxBase,
+        _ => true,
+    };
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) =>
         ShortcutAppliesTo(keyData, ActiveControl) && base.ProcessCmdKey(ref msg, keyData);
@@ -879,7 +884,112 @@ internal sealed class FileStationForm : Form
         }
     }
 
-    private async Task PasteFromWindowsClipboardAsync()
+    // ---------------------------------------------------------------- clipboard (one for the NAS and Windows)
+
+    /// <summary>
+    /// Copy (Ctrl+C) and Cut (Ctrl+X): the selected items go on the Windows clipboard, for Paste in another folder of the NAS or in File
+    /// Explorer. Nothing is sent or deleted here; a cut moves the items only when it is pasted, and the paste is an operation of the session.
+    /// </summary>
+    private async Task PlaceOnClipboardAsync(bool move)
+    {
+        if (_navigator.Capture(Selected()) is not { Path: not null } context)
+        {
+            Notify(_navigator.Committed is null ? Strings.FsNothingDisplayed : Strings.FsNotAtRoot);
+            return;
+        }
+
+        if (context.Selection.Count == 0)
+        {
+            Notify(Strings.FsNothingSelected);
+            return;
+        }
+
+        var placed = _session.Clipboard.PlaceAsync(context.Selection, move, out var export);
+        if (!await placed)
+        {
+            if (!IsDisposed)
+            {
+                Notify(Strings.FsClipNotPlaced);
+            }
+
+            return;
+        }
+
+        if (IsDisposed)
+        {
+            return;
+        }
+
+        Notify(Strings.FsClipPlaced(context.Selection.Count, move), NoticeKind.Result);
+        await ReportExplorerReadinessAsync(export);
+    }
+
+    /// <summary>
+    /// The listing for File Explorer runs while the items wait on the clipboard. Items Explorer will not receive, or a listing that failed,
+    /// are told now (status box, announcement and the session's history), not first in the middle of a paste in Explorer; a paste on the NAS
+    /// needs no listing and is not affected.
+    /// </summary>
+    private async Task ReportExplorerReadinessAsync(ClipboardExport export)
+    {
+        string? text = null;
+        try
+        {
+            var plan = await export.Plan;
+            if (plan.Skipped.Count > 0)
+            {
+                text = Strings.FsClipExplorerSkips(plan.Skipped);
+            }
+        }
+        catch (Exception ex) when (IsCancelled(ex))
+        {
+            return; // the items left the clipboard before the listing ended
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            text = Strings.FsClipExplorerUnavailable(ErrorText(ex));
+        }
+
+        if (text is null || IsDisposed || !ReferenceEquals(_session.Clipboard.Current, export))
+        {
+            return;
+        }
+
+        Notify(text);
+        _session.Notices.Record(NoticeKind.Warning, text, HistorySource);
+    }
+
+    /// <summary>
+    /// Paste (Ctrl+V) into the displayed folder. Items copied or cut in this program are copied or moved on the NAS (no byte passes through
+    /// this computer); files copied or cut in Windows are uploaded, and after a cut there the originals are deleted from this computer only
+    /// for files the NAS confirmed.
+    /// </summary>
+    private Task PasteAsync() => _session.Clipboard.Current is { } export ? PasteFromNasAsync(export) : PasteFromWindowsAsync();
+
+    private async Task PasteFromNasAsync(ClipboardExport export)
+    {
+        UpdateActionsSoon();
+        var paths = export.Paths;
+        var move = export.Move;
+        var names = paths.Select(NasPasteRules.NameOf).ToList();
+        var result = await _commands.PasteAsync(
+            paths,
+            move,
+            context => ResolveConflictPolicyAsync(
+                context.Path!,
+                names,
+                move ? Strings.ConflictTitleMove(context.Path!) : Strings.ConflictTitlePaste(context.Path!),
+                move ? Strings.ConflictMoveButton : Strings.ConflictPasteButton,
+                move ? Strings.ConflictMoveButtonName : Strings.ConflictPasteButtonName));
+        if (move && result.Operation is { State: not OperationState.Failed })
+        {
+            // The originals moved (or some did): like a cut pasted in File Explorer, it cannot be pasted a second time.
+            _session.Clipboard.Clear(export);
+        }
+
+        Report(result, move ? Strings.FsMoved(paths.Count) : Strings.FsCopied(paths.Count));
+    }
+
+    private async Task PasteFromWindowsAsync()
     {
         if (BeginFolderOperation("upload") is not { } begun)
         {
@@ -891,8 +1001,8 @@ internal sealed class FileStationForm : Form
         {
             // Nothing is sent unless the clipboard gave paths. A clipboard held by another program can show up either as an exception
             // (Busy) or, when OLE answers from what it remembered for this process, as files listed but none given (Unreadable).
-            var (state, paths) = WindowsFileClipboard.Read();
-            switch (state)
+            var clip = WindowsFileClipboard.ReadForPaste();
+            switch (clip.State)
             {
                 case FileClipboardState.Busy:
                     Notify(Strings.FsClipboardBusy);
@@ -905,7 +1015,12 @@ internal sealed class FileStationForm : Form
                     return;
             }
 
-            await UploadPathsAsync(begun.Context.Path!, paths, lease);
+            var final = await UploadPathsAsync(begun.Context.Path!, clip.Paths, lease, move: clip.Cut);
+            if (clip.Cut && final?.Removal is { Outcome: RemovalOutcome.Removed })
+            {
+                // Every original moved: like a cut pasted in File Explorer, the clipboard no longer offers the files.
+                WindowsFileClipboard.ClearCutIfUnchanged(clip.Sequence);
+            }
         }
         finally
         {
@@ -914,23 +1029,60 @@ internal sealed class FileStationForm : Form
         }
     }
 
+    /// <summary>
+    /// Copy to… (Ctrl+Shift+C) and Move to… (Ctrl+Shift+X): the selected items go to a folder of the NAS chosen in a list or typed as a path,
+    /// without the clipboard.
+    /// </summary>
+    private async Task TransferToAsync(bool move)
+    {
+        UpdateActionsSoon();
+        var result = await _commands.TransferToAsync(
+            Selected(),
+            move,
+            context =>
+            {
+                var count = context.Selection.Count;
+                using var picker = new NasFolderPickerForm(
+                    _session,
+                    context.Path!,
+                    allowCreate: true,
+                    move ? Strings.FsMoveToTitle(count) : Strings.FsCopyToTitle(count),
+                    move ? Strings.FsMoveHere : Strings.FsCopyHere);
+                return Task.FromResult(picker.ShowDialog(this) == DialogResult.OK ? picker.SelectedPath : null);
+            },
+            (context, destination) => ResolveConflictPolicyAsync(
+                destination,
+                context.Selection.Select(i => i.Name).ToList(),
+                move ? Strings.ConflictTitleMove(destination) : Strings.ConflictTitleCopy(destination),
+                move ? Strings.ConflictMoveButton : Strings.ConflictCopyButton,
+                move ? Strings.ConflictMoveButtonName : Strings.ConflictCopyButtonName));
+        var count = result.Context?.Selection.Count ?? 0;
+        Report(result, move ? Strings.FsMoved(count) : Strings.FsCopied(count));
+    }
+
     /// <param name="target">The folder frozen when the action started (shown in the dialogs).</param>
-    private async Task UploadPathsAsync(string target, IReadOnlyList<string> localPaths, FileOperationLease lease)
+    /// <param name="move">Files cut in Windows: each original is deleted from this computer once the NAS confirmed its copy.</param>
+    /// <returns>The final state of the upload, or null when nothing was started.</returns>
+    private async Task<OperationSnapshot?> UploadPathsAsync(string target, IReadOnlyList<string> localPaths, FileOperationLease lease, bool move = false)
     {
         var topNames = localPaths
             .Select(p => Path.GetFileName(p.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)))
             .Where(n => n.Length > 0)
             .ToList();
         var decision = await ResolveConflictsAsync(
-            target, topNames, Strings.ConflictTitleUploadTo(target), Strings.ConflictUploadButton, Strings.ConflictUploadButtonName);
+            target,
+            topNames,
+            move ? Strings.ConflictTitleMove(target) : Strings.ConflictTitleUploadTo(target),
+            move ? Strings.ConflictMoveButton : Strings.ConflictUploadButton,
+            move ? Strings.ConflictMoveButtonName : Strings.ConflictUploadButtonName);
         if (decision is not { } chosen)
         {
-            return;
+            return null;
         }
 
         // Files found in the target are not sent with "keep existing"; the result names them as kept.
-        await RunOperationAsync(
-            _service.UploadOperation(localPaths, target, chosen.Policy, chosen.ExistingFiles), lease, refreshFolder: target, previewAtOnce: true);
+        return await RunOperationAsync(
+            _service.UploadOperation(localPaths, target, chosen.Policy, chosen.ExistingFiles, moveSources: move), lease, refreshFolder: target, previewAtOnce: true);
     }
 
     private async Task<FileConflictPolicy?> ResolveConflictPolicyAsync(
@@ -987,13 +1139,13 @@ internal sealed class FileStationForm : Form
     /// this window is open. <paramref name="lease"/> (the session's gate) is released when the operation settles, also after this window
     /// was closed. <paramref name="refreshFolder"/> is reloaded afterwards when something was sent and it is still displayed.
     /// </summary>
-    private async Task RunOperationAsync(OperationRequest request, FileOperationLease lease, string? refreshFolder, bool previewAtOnce)
+    private async Task<OperationSnapshot?> RunOperationAsync(OperationRequest request, FileOperationLease lease, string? refreshFolder, bool previewAtOnce)
     {
         try
         {
             if (StartOperation(request) is not { } operation)
             {
-                return;
+                return null;
             }
 
             if (previewAtOnce)
@@ -1010,7 +1162,7 @@ internal sealed class FileStationForm : Form
             lease.Dispose();
             if (IsDisposed)
             {
-                return; // the session reports outcomes nobody is showing
+                return final; // the session reports outcomes nobody is showing
             }
 
             UpdateActions();
@@ -1019,6 +1171,8 @@ internal sealed class FileStationForm : Form
             {
                 await RefreshAsync();
             }
+
+            return final;
         }
         finally
         {
@@ -1214,51 +1368,6 @@ internal sealed class FileStationForm : Form
                 return Task.FromResult(DialogUi.ConfirmDestructive(this, Strings.FsConfirmDeleteIn(context.Path!, names), Strings.FsConfirmDeleteTitle));
             });
         Report(result, Strings.FsDeleted(result.Context?.Selection.Count ?? 0));
-    }
-
-    private void MarkForNasPaste(bool move)
-    {
-        if (_navigator.Capture(Selected()) is not { Path: not null } context)
-        {
-            Notify(_navigator.Committed is null ? Strings.FsNothingDisplayed : Strings.FsNotAtRoot);
-            return;
-        }
-
-        if (context.Selection.Count == 0)
-        {
-            Notify(Strings.FsNothingSelected);
-            return;
-        }
-
-        _nasClipboard = (context.Selection.Select(i => i.Path).ToList(), move);
-        Notify(Strings.FsNasClipboardSet(context.Selection.Count, move), NoticeKind.Result);
-    }
-
-    private async Task PasteOnNasAsync()
-    {
-        if (_nasClipboard is not { } clip)
-        {
-            Notify(Strings.FsNasClipboardEmpty);
-            return;
-        }
-
-        UpdateActionsSoon();
-        var sourceNames = clip.Paths.Select(p => p[(p.LastIndexOf('/') + 1)..]).ToList();
-        var result = await _commands.PasteAsync(
-            clip.Paths,
-            clip.Move,
-            context => ResolveConflictPolicyAsync(
-                context.Path!,
-                sourceNames,
-                clip.Move ? Strings.ConflictTitleMove(context.Path!) : Strings.ConflictTitlePaste(context.Path!),
-                clip.Move ? Strings.ConflictMoveButton : Strings.ConflictPasteButton,
-                clip.Move ? Strings.ConflictMoveButtonName : Strings.ConflictPasteButtonName));
-        if (result.Status == FileCommandStatus.Done && clip.Move)
-        {
-            _nasClipboard = null;
-        }
-
-        Report(result, clip.Move ? Strings.FsMoved(clip.Paths.Count) : Strings.FsCopied(clip.Paths.Count));
     }
 
     /// <summary>The gate is taken synchronously by the command; the menu reflects it once the command reached its first await.</summary>
@@ -1529,6 +1638,14 @@ internal sealed class FileStationForm : Form
                 return Strings.OpenedCopyChanging;
             case UploadPlanTooLargeException large:
                 return Strings.UploadPlanTooLarge(large);
+            case ExportSkippedException skipped:
+                return Strings.ExportSkipReasonText(skipped.Reason);
+            case SourceKeptException kept:
+                return Strings.SourceKeptReasonText(kept.Reason) + (kept.InnerException is { } why ? ": " + ErrorText(why) : string.Empty);
+            case ExportPlanTooLargeException tooMany:
+                return Strings.ExportPlanTooLarge(tooMany.Limit);
+            case ExportListingIncompleteException incomplete:
+                return Strings.ExportListingIncomplete(incomplete.Folder, incomplete.Gap);
             case InvalidDestinationException invalid:
                 return Strings.DestinationProblemText(invalid.Problem, invalid.Component);
             case DestinationBusyException busy:

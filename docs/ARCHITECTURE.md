@@ -303,6 +303,27 @@ delete, compress and extract. `OperationsForm` (Ctrl+Shift+T) shows it together 
   sends the command again.
 - When the session ends, transfers are stopped and NAS tasks are no longer followed; the tasks themselves go on on the NAS.
 
+### The clipboard of File Station
+
+File Station has one Copy, Cut and Paste, on the Windows clipboard, for both directions.
+
+- Copy and Cut in the program put a `NasDataObject` on the clipboard (`ShellClipboard.cs`). It offers the items as virtual files
+  (FileGroupDescriptorW and FileContents as a stream), so File Explorer can paste them like files from another computer. The object
+  lives on its own STA thread (`ClipboardOwnerThread`), because File Explorer reads the streams with blocking calls that must not stop the
+  windows of the program. The formats that exclude it from clipboard history, the cloud clipboard and clipboard monitors are offered too.
+- `ClipboardExport` (DsmAccess.Core) lists the items to the last file as soon as they are copied (`ExportPlan`, paged to DSM's own
+  total; a gap fails the whole listing). Each paste in File Explorer is one operation of the registry (`CopyToComputer` or
+  `MoveToComputer`). A file counts as handed over only when exactly its listed size arrived and the NAS ended the transfer without an
+  error; otherwise the read fails and File Explorer does not keep the file.
+- After Cut, the originals on the NAS are deleted only when File Explorer reports the paste as a completed move (Paste Succeeded or the
+  end of an asynchronous extraction with the move effect), only the top-most items handed over completely (`ExportPlan.RemovableAfter`),
+  and only when a new listing shows them unchanged (`ExportPlan.UnchangedSince`).
+- Paste in the program asks `NasClipboard.Current` first: items of the NAS that are still on the clipboard are copied or moved by a NAS
+  task, after `NasPasteRules` refused a paste into their own folder or a folder into itself. Otherwise the file drop list of the
+  clipboard is uploaded; Preferred DropEffect tells a Cut in File Explorer from a Copy. After a Cut, `UploadWork` deletes a local file
+  only when the NAS shows it with the size that was sent and the file is unchanged here, and a folder only when the run reached its end
+  and the folder is empty.
+
 ## Accessibility
 
 The rules for building windows are listed in [CONTRIBUTING.md](../CONTRIBUTING.md). These shared pieces carry them out:

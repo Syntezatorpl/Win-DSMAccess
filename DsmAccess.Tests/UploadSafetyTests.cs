@@ -236,6 +236,66 @@ public sealed class UploadSafetyTests
         Assert.Contains(rig.Uploads, r => r.Body.Contains("filename=\"empty.txt\"", StringComparison.Ordinal));
     }
 
+    // ------------------------------------------------------------ files cut in Windows: the originals after the upload
+
+    private static async Task<OperationSnapshot> MoveAsync(Rig rig, string path) =>
+        await rig.Registry.TryStart(rig.Service.UploadOperation([path], "/docs", FileConflictPolicy.Skip, moveSources: true))
+            .Operation!.WhenSettledAsync().WaitAsync(TimeSpan.FromSeconds(20));
+
+    private static SourceKeptReason KeptReason(SourceRemoval removal, string path) =>
+        Assert.IsType<SourceKeptException>(Assert.Single(removal.Kept, k => k.Name == path).Error).Reason;
+
+    [Fact]
+    public async Task A_move_from_this_computer_deletes_only_files_the_nas_shows_with_the_size_sent_and_keeps_a_folder_that_is_not_empty()
+    {
+        using var rig = Setup();
+        using var tree = new LinkFixture();
+        var confirmed = tree.File("aaaa", "sel", "a.txt");
+        var otherSize = tree.File("bb", "sel", "sub", "b.txt");
+        var empty = tree.Dir("sel", "empty");
+        var selected = Path.Combine(tree.Root, "sel");
+        rig.Nas.Apis["SYNO.FileStation.List"] = new FakeApi("entry.cgi", 1, 2, "JSON");
+        rig.Nas.OnFunc(Upload, "upload", _ => Ok());
+        rig.Nas.OnFunc("SYNO.FileStation.List", "getinfo", _ => FakeNas.Json("""
+            {"success":true,"data":{"files":[
+              {"name":"a.txt","path":"/docs/sel/a.txt","isdir":false,"additional":{"size":4}},
+              {"name":"b.txt","path":"/docs/sel/sub/b.txt","isdir":false,"additional":{"size":1}}]}}
+            """));
+
+        var final = await MoveAsync(rig, selected);
+
+        Assert.Equal(OperationKind.MoveFromComputer, final.Target.Kind);
+        Assert.Equal(OperationState.Succeeded, final.State);
+        Assert.False(File.Exists(confirmed)); // the NAS shows it with the 4 bytes that were sent
+        Assert.True(File.Exists(otherSize)); // the NAS shows another size: kept
+        Assert.False(Directory.Exists(empty)); // created on the NAS and empty here
+        Assert.True(Directory.Exists(selected));
+        var removal = final.Removal!;
+        Assert.Equal(RemovalOutcome.PartlyRemoved, removal.Outcome);
+        Assert.Equal(SourceKeptReason.NotConfirmedOnNas, KeptReason(removal, otherSize));
+        Assert.Equal(SourceKeptReason.FolderNotEmpty, KeptReason(removal, selected));
+    }
+
+    [Fact]
+    public async Task A_move_from_this_computer_that_failed_on_the_nas_deletes_nothing_here_not_even_an_empty_folder()
+    {
+        using var rig = Setup();
+        using var tree = new LinkFixture();
+        var file = tree.File("aaaa", "sel", "a.txt");
+        var empty = tree.Dir("sel", "empty");
+        var selected = Path.Combine(tree.Root, "sel");
+        rig.Nas.OnFunc(Upload, "upload", _ => FakeNas.Json("""{"success":false,"error":{"code":1100}}"""));
+
+        var final = await MoveAsync(rig, selected);
+
+        Assert.NotEqual(OperationState.Succeeded, final.State); // the empty folder was created on the NAS, the file was refused
+        Assert.True(File.Exists(file));
+        Assert.True(Directory.Exists(empty)); // the run did not reach its end: an empty folder stays too
+        Assert.Equal(RemovalOutcome.NotRemoved, final.Removal!.Outcome);
+        Assert.Equal(SourceKeptReason.NotConfirmedOnNas, KeptReason(final.Removal, selected));
+        Assert.Empty(rig.Nas.For("SYNO.FileStation.List", "getinfo"));
+    }
+
     [Fact]
     public async Task A_source_cannot_be_written_while_it_is_sent_and_a_file_that_grew_is_sent_whole()
     {
