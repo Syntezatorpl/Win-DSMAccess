@@ -26,17 +26,28 @@ internal sealed class AppSession : IDisposable
         OperationsUi = new OperationsUi(Operations, Notices);
         UpgradeTracking = new DsmUpgradeTracking(transport, target);
         UpgradeUi = new UpgradeTrackingUi(UpgradeTracking, Notices);
-        _ui = SynchronizationContext.Current;
     }
 
-    private readonly SynchronizationContext? _ui;
+    private SynchronizationContext? _ui;
     private NasClipboard? _clipboard;
 
     /// <summary>
     /// The NAS items on the Windows clipboard (Copy and Cut in the Files window), shared by every Files window of the session and emptied
-    /// when the session ends. Created on the UI thread at first use.
+    /// when the session ends. Created on the UI thread at first use, whose context then carries the reports of the clipboard thread.
     /// </summary>
-    public NasClipboard Clipboard => _clipboard ??= new NasClipboard(new Core.FileStation.FileStationService(Transport), Operations, OnPasteDescriptionFailed);
+    public NasClipboard Clipboard
+    {
+        get
+        {
+            if (_clipboard is null)
+            {
+                _ui = SynchronizationContext.Current;
+                _clipboard = new NasClipboard(new Core.FileStation.FileStationService(Transport), Operations, OnPasteDescriptionFailed);
+            }
+
+            return _clipboard;
+        }
+    }
 
     /// <summary>
     /// File Explorer asked for the list of the items, and it could not be made (the clipboard thread calls this). Explorer shows its own
