@@ -118,8 +118,8 @@ internal sealed class LoginForm : Form
 
         _language.DropDownStyle = ComboBoxStyle.DropDownList;
         _language.Width = 420;
-        _language.Items.AddRange([Strings.LanguageAuto, "Polski", "English"]);
-        _language.SelectedIndex = AppSettings.UiLanguage switch { "pl" => 1, "en" => 2, _ => 0 };
+        _language.Items.AddRange(UiLanguages.ListItems(Strings.LanguageAuto));
+        _language.SelectedIndex = UiLanguages.ListIndex(AppSettings.UiLanguage);
         _language.AccessibleName = Strings.LanguageName;
         _language.AccessibleDescription = Strings.LanguageHint;
         _language.SelectionChangeCommitted += (_, _) => SaveLanguage();
@@ -253,6 +253,13 @@ internal sealed class LoginForm : Form
                 DialogUi.Announce(_status, notice);
             }
 
+            // A new version found at program start is offered here once nothing else is going on; installing it closes the program.
+            AppUpdates.OfferWhenIdle(this, () => !_busy, () =>
+            {
+                DialogResult = DialogResult.Cancel;
+                Close();
+            });
+
             if (_autoResume && lastProfile is { } id && SelectedProfile?.Id == id && _hasStoredSession)
             {
                 await ResumeSelectedAsync();
@@ -321,7 +328,7 @@ internal sealed class LoginForm : Form
 
     private void SaveLanguage()
     {
-        var code = _language.SelectedIndex switch { 1 => "pl", 2 => "en", _ => AppSettings.LanguageSystem };
+        var code = UiLanguages.CodeAt(_language.SelectedIndex);
         var saved = AppSettings.SaveUiLanguage(code);
         _status.Text = saved.Succeeded ? Strings.LanguageChanged : Strings.SettingsSaveFailed(saved);
     }

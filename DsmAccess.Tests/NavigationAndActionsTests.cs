@@ -723,6 +723,65 @@ public sealed class FileStationNavigationTests
         });
     }
 
+    /// <summary>
+    /// Open and Download are two commands: Open (Enter) displays a folder or opens one file in a program of this computer, Download (Ctrl+S)
+    /// saves the selection; the files opened from the NAS have a window of their own (Ctrl+E). No shortcut belongs to two commands.
+    /// </summary>
+    [Theory]
+    [InlineData("pl", "Otwórz", "Pobierz…")]
+    [InlineData("en", "Open", "Download…")]
+    public void Open_and_download_are_separate_commands_with_their_own_keys(string language, string open, string download)
+    {
+        NavigationRig.InLanguage(language, () =>
+        {
+            using var session = NavigationRig.Session();
+            using var files = NavigationRig.Created(new FileStationForm(session));
+            var items = files.MainMenuStrip!.Items.OfType<ToolStripMenuItem>().SelectMany(m => m.DropDownItems.OfType<ToolStripMenuItem>()).ToList();
+
+            var openItem = Assert.Single(items, i => i.AccessibleName == open);
+            var downloadItem = Assert.Single(items, i => i.AccessibleName == download);
+            var opened = Assert.Single(items, i => i.AccessibleName == Strings.Plain(Strings.FsOpenedFiles));
+            Assert.Equal("Enter", openItem.ShortcutKeyDisplayString);
+            Assert.Equal(Keys.Control | Keys.S, downloadItem.ShortcutKeys);
+            Assert.Equal(Keys.Control | Keys.E, opened.ShortcutKeys);
+            var shortcuts = items.Where(i => i.ShortcutKeys != Keys.None).Select(i => i.ShortcutKeys).ToList();
+            Assert.Equal(shortcuts.Count, shortcuts.Distinct().Count());
+            Assert.Contains(files.ListContextMenu.Items.OfType<ToolStripMenuItem>(), c => c.AccessibleName == download);
+            Assert.Contains("Ctrl+S", Strings.FsShortcutsText);
+            Assert.Contains("Ctrl+E", Strings.FsShortcutsText);
+        });
+    }
+
+    [Fact]
+    public void The_window_of_opened_files_lists_each_copy_with_its_state_and_where_it_is()
+    {
+        NavigationRig.InLanguage("pl", () =>
+        {
+            using var session = NavigationRig.Session();
+            using (var empty = NavigationRig.Created(new OpenedFilesForm(session)))
+            {
+                var details = NavigationRig.All(empty).OfType<TextBox>().Single(t => t.AccessibleName == Strings.OpenedDetailsName);
+                Assert.Equal(Strings.OpenedEmpty, details.Text);
+                Assert.All(
+                    NavigationRig.All(empty).OfType<Button>().Where(b => b.AccessibleName != Strings.ToolsCloseName),
+                    b => Assert.False(b.Enabled, b.AccessibleName));
+            }
+
+            // Never a copy in the session's real folder: a path in a disposable test folder that is not created.
+            var copy = Path.Combine(TestPaths.NewTempDirectory(), "raport.docx");
+            session.OpenedFiles.Add(
+                "/docs/raport.docx", copy, new NasFileStamp(1, DateTimeOffset.UnixEpoch), new LocalFileStamp(new LocalFileStat(1, DateTime.UnixEpoch), "00"),
+                readOnlyOnNas: true);
+            using var window = NavigationRig.Created(new OpenedFilesForm(session));
+            var list = NavigationRig.All(window).OfType<ListView>().Single();
+
+            var row = Assert.Single(ListSync.DataItems(list));
+            Assert.Equal("raport.docx: bez zmian, tylko do odczytu", row.Text);
+            Assert.Equal(["/docs/raport.docx", copy], row.SubItems.Cast<ListViewItem.ListViewSubItem>().Skip(1).Select(s => s.Text));
+            Assert.Equal(Strings.OpenedListName, list.AccessibleName);
+        });
+    }
+
     [Fact]
     public void Copy_and_cut_act_only_in_the_list_and_paste_is_left_to_text_boxes()
     {

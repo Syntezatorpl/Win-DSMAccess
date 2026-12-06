@@ -26,6 +26,8 @@ internal sealed class AppSession : IDisposable
         OperationsUi = new OperationsUi(Operations, Notices);
         UpgradeTracking = new DsmUpgradeTracking(transport, target);
         UpgradeUi = new UpgradeTrackingUi(UpgradeTracking, Notices);
+        OpenedFiles = new OpenedFileTracker(new FileStationService(transport), Operations, FileGate, new LocalCopyStore(LocalCopyStore.DefaultRoot));
+        OpenedFilesUi = new OpenedFilesUi(OpenedFiles);
     }
 
     private SynchronizationContext? _ui;
@@ -131,6 +133,18 @@ internal sealed class AppSession : IDisposable
     public OperationsUi OperationsUi { get; }
 
     /// <summary>
+    /// The NAS files opened in programs of this computer (File Station's Open): their changes are saved to the NAS while the session lasts,
+    /// whichever window is open; owned by the session like its operations.
+    /// </summary>
+    public OpenedFileTracker OpenedFiles { get; }
+
+    /// <summary>Looks at the copies of <see cref="OpenedFiles"/> on the UI thread.</summary>
+    public OpenedFilesUi OpenedFilesUi { get; }
+
+    /// <summary>The copies whose changes the NAS may lack when the session ended (<see cref="EndOperations"/>); they stay on the disk.</summary>
+    public IReadOnlyList<OpenedFile> KeptCopies { get; private set; } = [];
+
+    /// <summary>
     /// The session's event history: every result, background completion, warning and failure recorded by its owner, readable in the
     /// operation list (Ctrl+Shift+T) from every module window; memory only, ends with the session.
     /// </summary>
@@ -188,10 +202,14 @@ internal sealed class AppSession : IDisposable
         TrustPrompt?.End();
         // NAS items cannot be pasted without the session: the clipboard is emptied if it still holds them, and a paste in Explorer stops.
         _clipboard?.Dispose();
+        OpenedFilesUi.Dispose();
         OperationsUi.Dispose();
         UpgradeUi.Dispose();
         Task.Run(() => Task.WhenAll(Operations.ShutdownAsync(OperationShutdownGrace), UpgradeTracking.EndAsync(OperationShutdownGrace)))
             .GetAwaiter().GetResult();
+
+        // Nothing is saved after this; copies the NAS has are deleted, the others stay where they are.
+        KeptCopies = OpenedFiles.End();
     }
 
     /// <summary>
@@ -210,6 +228,7 @@ internal sealed class AppSession : IDisposable
         }
 
         _clipboard?.Dispose();
+        OpenedFilesUi.Dispose();
         OperationsUi.Dispose();
         UpgradeUi.Dispose();
         UpgradeTracking.Dispose();

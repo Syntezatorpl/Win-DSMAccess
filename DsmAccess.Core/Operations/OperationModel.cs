@@ -19,6 +19,9 @@ public enum OperationKind
 
     /// <summary>Items cut in the program and pasted in Windows: the originals on the NAS are deleted once Windows confirms the paste.</summary>
     MoveToComputer,
+
+    /// <summary>A local copy of a NAS file, opened in a program of this computer, written back over that file.</summary>
+    Save,
 }
 
 /// <summary>
@@ -198,10 +201,10 @@ public sealed record OperationTarget
 
     public OperationKind Kind { get; }
 
-    /// <summary>NAS paths (download, NAS tasks) or local paths (upload) the operation works on.</summary>
+    /// <summary>NAS paths (download, save, NAS tasks) or local paths (upload) the operation works on.</summary>
     public IReadOnlyList<string> Sources { get; }
 
-    /// <summary>NAS folder or archive, or local file; null for a delete.</summary>
+    /// <summary>NAS folder, archive or file (save), or local file; null for a delete.</summary>
     public string? Destination { get; }
 
     public IReadOnlyList<OperationResource> Resources { get; }
@@ -209,8 +212,8 @@ public sealed record OperationTarget
     /// <summary>True when the operation changes the NAS (everything but a download and a copy to this computer).</summary>
     public bool ChangesNas => Kind is not (OperationKind.Download or OperationKind.CopyToComputer);
 
-    /// <summary>True for the transfers between this computer and the NAS, which move bytes rather than run a task on the NAS.</summary>
-    public bool IsTransfer => Kind is OperationKind.Download or OperationKind.Upload or OperationKind.MoveFromComputer
+    /// <summary>True for the transfers between this computer and the NAS (a save of an opened file included), which move bytes rather than run a task on the NAS.</summary>
+    public bool IsTransfer => Kind is OperationKind.Download or OperationKind.Upload or OperationKind.Save or OperationKind.MoveFromComputer
         or OperationKind.CopyToComputer or OperationKind.MoveToComputer;
 
     public bool ConflictsWith(OperationTarget other) => Resources.Any(a => other.Resources.Any(a.Overlaps));

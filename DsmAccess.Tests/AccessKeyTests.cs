@@ -1,6 +1,7 @@
 using System.Windows.Forms;
 using DsmAccess.Core.Operations;
 using DsmAccess.Core.Session;
+using DsmAccess.Tests.TestSupport;
 using DsmAccess.WinForms;
 
 namespace DsmAccess.Tests;
@@ -81,8 +82,7 @@ public sealed class AccessKeyTests
         control.Controls.Cast<Control>().SelectMany(c => c is TabControl t ? t.TabPages.Cast<TabPage>() : Pages(c));
 
     [Theory]
-    [InlineData("pl")]
-    [InlineData("en")]
+    [MemberData(nameof(BuiltInLanguages.Codes), MemberType = typeof(BuiltInLanguages))]
     public void Every_window_has_unique_access_keys_in_each_of_its_scopes(string language)
     {
         NavigationRig.InLanguage(language, () =>
@@ -103,13 +103,18 @@ public sealed class AccessKeyTests
                 problems.AddRange(Collisions(operations));
             }
 
+            using (var opened = new OpenedFilesForm(session))
+            {
+                _ = opened.Handle;
+                problems.AddRange(Collisions(opened).Select(p => "OpenedFiles " + p));
+            }
+
             Assert.Empty(problems);
         });
     }
 
     [Theory]
-    [InlineData("pl")]
-    [InlineData("en")]
+    [MemberData(nameof(BuiltInLanguages.Codes), MemberType = typeof(BuiltInLanguages))]
     public void Every_administration_section_has_unique_access_keys_together_with_the_window(string language)
     {
         NavigationRig.InLanguage(language, () =>
@@ -133,8 +138,7 @@ public sealed class AccessKeyTests
     /// The sign-in window is scanned in its idle state: while it waits for Secure SignIn every other input is disabled.
     /// </summary>
     [Theory]
-    [InlineData("pl")]
-    [InlineData("en")]
+    [MemberData(nameof(BuiltInLanguages.Codes), MemberType = typeof(BuiltInLanguages))]
     public void The_sign_in_windows_have_unique_access_keys_as_authored(string language)
     {
         NavigationRig.InLanguage(language, () =>
@@ -154,8 +158,7 @@ public sealed class AccessKeyTests
     }
 
     [Theory]
-    [InlineData("pl")]
-    [InlineData("en")]
+    [MemberData(nameof(BuiltInLanguages.Codes), MemberType = typeof(BuiltInLanguages))]
     public void A_pause_or_resume_button_keeps_the_keys_of_its_scope_unique_in_both_states(string language)
     {
         NavigationRig.InLanguage(language, () =>

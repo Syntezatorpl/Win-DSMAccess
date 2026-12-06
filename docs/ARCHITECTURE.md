@@ -20,14 +20,16 @@ neither.
 
 - A class library for `net10.0` with no user interface. It does not reference Windows Forms.
 - It contains the DSM client (address parsing, transport, API negotiation, sign-in), one service per module, the TLS and certificate
-  rules, the QuickConnect resolver, the storage of profiles and secrets, file transfers and the list of the session's operations.
+  rules, the QuickConnect resolver, the storage of profiles and secrets, file transfers, the list of the session's operations and the
+  check for program updates (`Updates`, see "Program updates").
 - Its only package is BouncyCastle.Cryptography, used by the program's own TLS client.
 - It has no interface texts; those are in the `Strings` table of DsmAccess.WinForms. Its exception messages are technical English.
 
 ### DsmAccess.WinForms
 
 - The program, `dsm-access.exe`, for `net10.0-windows`, built with Windows Forms only.
-- One file per window, panel or shared helper, all in the project folder. The Polish and English texts are in the `Strings*.cs` files.
+- One file per window, panel or shared helper, all in the project folder. The texts are in the language files `Languages/*.ini`, read
+  through the `Strings*.cs` files (see "Languages").
 - It owns everything that needs a screen: the sign-in window, the module list, the module windows, dialogs, announcements, focus and the
   settings file.
 
@@ -43,15 +45,19 @@ neither.
 
 `Program.Main` in DsmAccess.WinForms runs the program as a loop:
 
-1. It sets the interface language from the settings file (see "Languages").
+1. It sets the interface language from the settings file (see "Languages"). Started with `--apply-update`, it is the copy that installs
+   an update, and nothing below happens (see "Program updates").
 2. It chooses the secret store (`SecretStoreChoice`): Windows Credential Manager, or memory only when the environment variable
    `DSMACCESS_SECRET_STORE` is `memory`, as the UI tests set it. Any other non-empty value stops the start with an error.
-3. It shows the sign-in window, `LoginForm`. A successful sign-in produces an `AppSession`.
-4. It shows the module list, `MainHubForm`, until the user exits, signs out or changes the profile.
-5. It ends the session's operations, then ends the session by the rule of `SessionEndPolicy`: a session the user chose to keep survives
+3. It starts the check for a new version in the background, unless the user turned it off or the program was started after an
+   installation (`--update-finished`).
+4. It shows the sign-in window, `LoginForm`. A successful sign-in produces an `AppSession`.
+5. It shows the module list, `MainHubForm`, until the user exits, signs out or changes the profile.
+6. It ends the session's operations, then ends the session by the rule of `SessionEndPolicy`: a session the user chose to keep survives
    exit and change of profile, every other session is logged out on the NAS.
-6. After "Change profile", "Sign out" or an expired session it returns to step 3. A stored session is resumed automatically only at
+7. After "Change profile", "Sign out" or an expired session it returns to step 4. A stored session is resumed automatically only at
    program start.
+8. When the user chose to install a downloaded update, it hands the update to the installing copy as its last step.
 
 `AppSession` is the owner of everything that must outlive a window:
 
@@ -59,6 +65,8 @@ neither.
 - the session's operations (`OperationRegistry`) and the history of its events (`NoticeHistory`);
 - a running DSM update (`DsmUpgradeTracking`) and the Hyper Backup runs seen in this session;
 - the section each multi-section window showed last (`NavigationMemory`);
+- the NAS files opened in programs of this computer (`OpenedFileTracker`, looked at every two seconds by `OpenedFilesUi`), whose copies
+  are deleted or, with changes the NAS may lack, kept when the session ends;
 - the reaction to the end of the session (`SessionExpiryCoordinator`).
 
 Windows receive the session and use it; they do not own any of this. Closing a window therefore does not cancel the session's
@@ -90,10 +98,12 @@ Each folder of DsmAccess.Core and the windows that use it:
   `CertificatePromptForm`, shown by the sign-in window before sign-in and by `SessionTrustPrompt` during the session.
 - `SystemStorage`: `SystemService` (NAS information, resource monitor, services, processes, connections, open files, storage pools,
   volumes, disks, USB and eSATA devices). Window: `SystemStorageForm`, one window with a Section box.
-- `FileStation`: `FileStationService`, the folder view state (`FileBrowser.cs`), upload planning (`UploadPlan`, `UploadSource.cs`) and the
-  File Station operations (`FileStationOperations.cs`: download, upload, copy, move, delete, compress, extract). Windows:
-  `FileStationForm`, `PropertiesForm`, `SearchForm`, `FavoritesForm`, `SharingLinksForm`, `ExtractOptionsForm`, `ConflictPolicyForm`
-  and `BackgroundTasksForm`.
+- `FileStation`: `FileStationService`, the folder view state (`FileBrowser.cs`), upload planning (`UploadPlan`, `UploadSource.cs`), the
+  File Station operations (`FileStationOperations.cs`: download, upload, saving an opened file, copy, move, delete, compress, extract) and
+  the files opened in programs of this computer (`OpenedFiles.cs`: `LocalCopyStore` for the copies under %TEMP%\DSMAccess\Opened,
+  `OpenedFileTracker` for saving their changes back with a version check). Windows: `FileStationForm`, `PropertiesForm`, `SearchForm`,
+  `FavoritesForm`, `SharingLinksForm`, `ExtractOptionsForm`, `ConflictPolicyForm`, `BackgroundTasksForm` and `OpenedFilesForm`;
+  `FileLauncher` hands a copy to the program Windows associates with its type.
 - `DownloadStation`: `DownloadStationService`. Window: `DownloadStationForm`.
 - `Administration`: `AdministrationService` (accounts, groups, shared folders and permissions, file services, logs, IP blocking),
   multi-step writes (`AdminWrites.cs`) and the DSM update (`DsmUpgrade.cs`, `DsmUpgradeTracking.cs`). Window: `AdministrationForm`, one
@@ -280,8 +290,8 @@ the program says so instead of sending the command again.
 
 ### The operation registry
 
-`OperationRegistry` is the list of the session's long operations: File Station downloads, uploads, copy, move, delete, compress and
-extract. `OperationsForm` (Ctrl+Shift+T) shows it together with the session's event history.
+`OperationRegistry` is the list of the session's long operations: File Station downloads, uploads, saves of opened files, copy, move,
+delete, compress and extract. `OperationsForm` (Ctrl+Shift+T) shows it together with the session's event history.
 
 - An operation belongs to the session, not to the window that started it. Closing its preview or its module window neither cancels nor
   forgets it.
@@ -336,7 +346,7 @@ The rules for building windows are listed in [CONTRIBUTING.md](../CONTRIBUTING.m
   kept in the session's event history.
 - A refresh never moves the focus. Before a control that has the focus is disabled, `UiFocus.BeforeDisabling` moves the focus to the
   status box, so the screen reader does not fall silent.
-- Access keys are unique in each window, tab page and section; `AccessKeyTests` checks this in both languages.
+- Access keys are unique in each window, tab page and section; `AccessKeyTests` checks this in every built-in language.
 - `WindowsSecretClipboard` (`SecretClipboard.cs`) copies a password with the requests that clipboard history, cloud clipboard and
   clipboard monitors skip it.
 
@@ -360,24 +370,81 @@ operation list refreshes once a second.
 
 ## Languages
 
-- Every text the user sees or hears is in the `Strings` table: a static partial class in 24 files `Strings*.cs` in DsmAccess.WinForms.
-  Each text is written once in both languages as `T("Polish text", "English text")`.
+- Every text the user sees or hears is in a language file, `Languages/<code>.ini` in DsmAccess.WinForms: `en.ini` (the reference) and
+  `pl.ini`. The format and the steps of a translation are in [TRANSLATING.md](../TRANSLATING.md).
+- The code reads the texts through the `Strings` class, a static partial class in 24 files `Strings*.cs`. Each member reads its text by
+  key, `L("Key")`, and passes the values that the text names, `L("Key", ("name", value))`; `TextTemplate` inserts them as string
+  interpolation would. A key without a usable text in the chosen language gets the English text.
+- `UiLanguages` loads the languages once: the files built into dsm-access.dll (embedded resources), then the files of a `Languages`
+  folder next to dsm-access.exe, which add a language or replace texts of a built-in one. A text of any file other than the built-in
+  English is used only when en.ini has the key and the placeholders are exactly those of the English text. `LanguageFile` reads one file
+  and never throws for its content.
 - An accessible name is derived from its label or button text: without the `&` of the access key (`Strings.Plain`) and, for a label,
   without the trailing colon or ellipsis.
-- At start, `Program.Main` calls `Strings.SetLanguage` with the setting `uiLanguage`: `pl` or `en` choose the language, and any other
-  value (`system` by default) means Polish when the Windows display language is Polish and English otherwise.
+- At start, `Program.Main` calls `Strings.SetLanguage` with the setting `uiLanguage`: the code of an available language chooses it, and
+  any other value (`system` by default) follows the Windows display language (the exact culture, then its language, otherwise
+  English).
 - The language is chosen in the sign-in window or in the program settings window (Ctrl+comma in the module list). The change takes effect
   after a restart.
 - Dates written with month or weekday names use the interface language; numbers and dates written only with digits keep the Windows
   regional format (`Strings.DateNamesCulture`).
-- Many tests check texts, so a change of a text updates its tests in the same change.
+- Many tests check texts, so a change of a text updates its tests in the same change. `LanguageFilesTests` checks that the code and
+  en.ini use the same keys and placeholders, that pl.ini is complete and that every built-in file reads without a problem.
 
 ### The settings file
 
-`AppSettings` stores non-secret preferences in `%APPDATA%\DSMAccess\settings.json`: the interface language (`uiLanguage`) and the last
-used profile (`lastProfileId`). `JsonSettingsFile` writes the file atomically: it writes a temporary file in the same folder, flushes it
+`AppSettings` stores non-secret preferences in `%APPDATA%\DSMAccess\settings.json`: the interface language (`uiLanguage`), the last
+used profile (`lastProfileId`), the check for updates at start (`checkForUpdatesAtStartup`, true when missing) and the update channel
+(`updateChannel`, `stable` or `beta`; stable when missing). `JsonSettingsFile` writes the file atomically: it writes a temporary file in the same folder, flushes it
 and moves it over the old one. A file that cannot be read, is not a JSON object or has a newer `schemaVersion` is reported and never
 overwritten. Secrets are never written to this file.
+
+## Program updates
+
+The program looks for its own new versions in the releases of its GitHub repository and installs one only after the user chose
+"Download and install".
+
+The check (`DsmAccess.Core/Updates`):
+
+- `UpdateSource` reads `GET /repos/Syntezatorpl/Win-DSMAccess/releases` without a token; the request carries only the User-Agent
+  `DSMAccess-for-Windows/<version>`. `ReleaseFeed` keeps the releases whose tag is a version (`ReleaseVersion`, Semantic Versioning:
+  1.1.0-beta.2 comes before 1.1.0) and leaves drafts out.
+- The stable channel offers only releases that are not marked as pre-releases and have no pre-release part; the beta channel offers
+  both. A channel offers only a version newer than the installed one, so neither ever goes back.
+- The changes shown are the sections of CHANGELOG.md, read from the tag of the offered release, for every version after the installed
+  one up to the offered one (`Changelog`). Without such sections the descriptions of the releases in between are used. Markdown becomes
+  plain text with one line per paragraph or list item, so a screen reader reads it line by line.
+- `UpdateEndpoint` is GitHub unless the environment variable `DSMACCESS_UPDATE_SOURCE` says otherwise: `off` turns updates off, and an
+  `http://127.0.0.1:<port>/` or `http://localhost:<port>/` address points the check to a test server on this computer that answers like
+  the API. Every other value turns updates off. Files are downloaded only from the release download addresses of the endpoint.
+
+The offer (`AppUpdates`, `UpdateForm`):
+
+- The check at start runs in the background. Its offer opens once per run, over the sign-in window or the module list, only when that
+  window is the active window, no dialog is open over it and no sign-in is running: an offer never interrupts what the user is doing.
+- Enter and Esc in `UpdateForm` answer "Not now", because the window can open while the user types in the sign-in window. The status
+  box changes only when the stage changes, and each change is announced; the download progress is shown by the progress bar alone.
+- The file for this copy is the installer when Setup installed the program into its folder (the uninstall entry of the AppId of
+  `installer\DsmAccess.iss` in HKCU names the folder, and `unins000.exe` is there), otherwise the ZIP file. Without that file, without a
+  SHA-256 digest from GitHub, or when a ZIP copy's folder is not writable, the window says why and offers only the release page.
+- `UpdateSource.DownloadAsync` writes `<name>.partial` in a new folder `%TEMP%\DSMAccess-update-<guid>` (with a marker file) and gives it
+  its name only when its size and SHA-256 equal what GitHub gives. A ZIP package is extracted there (`PortablePackage.Extract` refuses
+  entries outside the folder) and must contain `dsm-access.exe` of the offered version.
+
+The installation (`UpdateRunner`):
+
+- The program closes as with Exit, so the session ends the usual way (the user can still keep the program open; then the update is
+  dropped). As its last step `Program.Main` copies its own files into the update folder and starts that copy with
+  `--apply-update <update.json>`. Nothing in the program folder is in use while the update is installed.
+- The copy shows "DSM Access – installing an update", waits for the program to end, then either runs Setup with
+  `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOCANCEL /LOG=...` after checking its SHA-256 again, or replaces the files of the ZIP copy
+  (`PortablePackage.Install`: each replaced file goes into a backup folder in the program folder first and is put back on a failure;
+  other files, such as a `Languages` folder, stay). It counts the installation as done only when `dsm-access.exe` in the program folder
+  has the new version.
+- It writes `result.json` and starts the program with `--update-finished <folder>`. The program says in the sign-in window how the
+  installation went, deletes the update folder and offers nothing at start in that run. The installing copy is the version that
+  downloaded the update and the program it starts may be the new one, so a later version must keep reading `result.json` and accepting
+  `--update-finished`.
 
 ## Where to start reading
 

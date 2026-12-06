@@ -44,17 +44,19 @@ that need no desktop session. Before you open a pull request:
 - Lists and tables use `ListView` with `View = View.Details`, `FullRowSelect = true`, `HideSelection = false` and column headers.
 - Read-only text of more than one line (logs, certificate fingerprints, terminal output) goes in a read-only `TextBox` with
   `Multiline = true`, `ReadOnly = true`, `TabStop = true` and a vertical scroll bar, so it can be read with the arrow keys and copied.
-- Access keys (`&`) are unique in each window, tab page and section. `AccessKeyTests` checks this in both languages.
+- Access keys (`&`) are unique in each window, tab page and section. `AccessKeyTests` checks this in every built-in language.
 - A view that refreshes on its own has a "Pause refresh" button ("Wstrzymaj odświeżanie"). A view where only the display pauses while the
   work goes on uses "Pause view refresh" ("Wstrzymaj odświeżanie widoku"). A pause never cancels an operation.
 - A refresh does not move the focus, the selection or the reading position.
 - Messages are short. A result comes first; an error says what happened and what to do.
 
-## Texts in Polish and English
+## Texts and languages
 
-- Every text the user can see or hear belongs in the `Strings` table of DsmAccess.WinForms (`Strings*.cs`), in both languages:
-  `T("Polish text", "English text")`. This covers window titles, labels, buttons, menus, column headers, messages and accessible names.
-  Do not put literal text in a window.
+- Every text the user can see or hear is in the language files `DsmAccess.WinForms/Languages/<code>.ini`, one per language, and is read
+  by a member of the `Strings` class (`Strings*.cs`): `L("Key")`, or `L("Key", ("name", value))` for a text with placeholders. This
+  covers window titles, labels, buttons, menus, column headers, messages and accessible names. Do not put literal text in a window.
+- A new or changed text goes into both `en.ini` and `pl.ini`. [TRANSLATING.md](TRANSLATING.md) describes the format, how the program
+  uses the files and how to add a language.
 - Write natural, correct Polish and English, and use one term for one thing in each language.
 - Many tests check texts. When you change a text, update the tests in the same change.
 - When you change a shortcut or the behavior of a module, update [docs/KEYBOARD.md](docs/KEYBOARD.md) and

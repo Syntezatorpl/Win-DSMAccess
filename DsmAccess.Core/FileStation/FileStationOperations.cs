@@ -159,6 +159,27 @@ public sealed partial class FileStationService
             new UploadWork(this, localPaths.ToArray(), targetFolder, policy, keep, moveSources));
     }
 
+    /// <summary>
+    /// Writes <paramref name="localFile"/> over the NAS file <paramref name="nasPath"/> it is a copy of. Unless <paramref name="replace"/> is set,
+    /// the NAS file is read first and nothing is sent when it is not <paramref name="expected"/> (changed, gone or a folder since the copy was made,
+    /// or no version to compare): the operation fails with <see cref="NasFileChangedException"/>. The version written is put in
+    /// <paramref name="receipt"/>. The caller keeps <paramref name="localFile"/> unchanged until the operation settles.
+    /// </summary>
+    public OperationRequest SaveCopyOperation(string localFile, string nasPath, NasFileStamp? expected, bool replace, SaveCopyReceipt? receipt = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(localFile);
+        ArgumentException.ThrowIfNullOrWhiteSpace(nasPath);
+        var slash = nasPath.LastIndexOf('/');
+        if (slash <= 0 || slash == nasPath.Length - 1)
+        {
+            throw new ArgumentException("A NAS file path inside a shared folder is required.", nameof(nasPath));
+        }
+
+        return new OperationRequest(
+            new OperationTarget(OperationKind.Save, [nasPath], nasPath, [OperationResource.LocalRead(localFile), OperationResource.NasWrite(nasPath)]),
+            new SaveCopyWork(this, localFile, nasPath[..slash], nasPath[(slash + 1)..], expected, replace, receipt ?? new SaveCopyReceipt()));
+    }
+
     private static string LastSegment(string path) => path[(path.TrimEnd('/').LastIndexOf('/') + 1)..].TrimEnd('/');
 
     private static string Child(string folder, string name) => folder.TrimEnd('/') + "/" + name;
@@ -487,6 +508,118 @@ public sealed partial class FileStationService
                 return OperationResult.FromItems([new OperationItemResult(destination, OperationItemOutcome.Failed, ex)], ItemRunEnd.Failed, ex);
             }
         }
+    }
+
+    /// <summary>
+    /// A save of a local copy over its NAS file: the version check (one read, nothing sent when the NAS file is not the expected version), then one
+    /// upload that replaces the file, confirmed by its own answer, then a read of the version it wrote. A file sent completely without an answer
+    /// has an unknown outcome and is never sent again.
+    /// </summary>
+    private sealed class SaveCopyWork(
+        FileStationService service, string localFile, string folder, string name, NasFileStamp? expected, bool replace, SaveCopyReceipt receipt)
+        : OperationWork
+    {
+        /// <summary>DSM File Station: no such file or folder.</summary>
+        private const int NoSuchFileCode = 408;
+
+        private string NasPath => folder + "/" + name;
+
+        public override async Task<OperationResult> RunAsync(OperationControl control)
+        {
+            if (control.CancelRequested || control.Aborted)
+            {
+                return OperationResult.EndedBeforeStart(control);
+            }
+
+            ResolvedDsmApi resolved;
+            try
+            {
+                if (!replace && await ChangedOnNasAsync(control).ConfigureAwait(false) is { } changed)
+                {
+                    return NotSent(changed);
+                }
+
+                resolved = await service._transport.ResolveAsync(UploadApi, control.Abort).ConfigureAwait(false);
+            }
+            catch (Exception) when (control.Stopping.IsCancellationRequested)
+            {
+                return OperationResult.EndedBeforeStart(control);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                return NotSent(ex);
+            }
+
+            long length;
+            try
+            {
+                length = new FileInfo(localFile).Length;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return NotSent(ex);
+            }
+
+            // The folder must still exist: a save never creates folders. The file is replaced, never kept beside a new one.
+            var fields = new Dictionary<string, string>
+            {
+                ["create_parents"] = "false",
+                ["overwrite"] = resolved.Version >= 3 ? "overwrite" : "true",
+                ["path"] = folder,
+            };
+            var progress = new SynchronousProgress<TransferProgress>(p => control.ReportProgress(
+                new OperationProgress(length > 0 ? Math.Clamp((double)p.CompletedBytes / length, 0, 1) : null, p.CompletedBytes, length, CurrentItem: name)));
+            control.MarkSent();
+            control.ReportProgress(new OperationProgress(length > 0 ? 0 : null, 0, length, CurrentItem: name));
+            try
+            {
+                await service._transport.UploadFileAsync(
+                    UploadApi, fields, localFile, name, progress, control.Stopping, transferTimeouts: service.TransferTimeouts).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (DsmException.IsCancellation(ex) && control.Stopping.IsCancellationRequested)
+            {
+                var outcome = ex is DsmException { OutcomeUnknown: true } ? OperationItemOutcome.Unknown : OperationItemOutcome.Interrupted;
+                return OperationResult.FromItems([new OperationItemResult(NasPath, outcome, ex)], control.Aborted ? ItemRunEnd.Aborted : ItemRunEnd.Cancelled);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                var outcome = DsmException.ProvesNotApplied(ex) ? OperationItemOutcome.Failed
+                    : ex is DsmException { OutcomeUnknown: true } ? OperationItemOutcome.Unknown
+                    : ex is DsmException ? OperationItemOutcome.Interrupted
+                    : OperationItemOutcome.Failed; // local read error while sending
+                return OperationResult.FromItems([new OperationItemResult(NasPath, outcome, ex)], ItemRunEnd.Failed, ex);
+            }
+
+            try
+            {
+                receipt.NewVersion = NasFileStamp.From(await service.GetDetailsAsync(NasPath, control.Abort).ConfigureAwait(false));
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                receipt.NewVersion = null; // saved; the next save cannot confirm the version and asks
+            }
+
+            return OperationResult.FromItems([new OperationItemResult(NasPath, OperationItemOutcome.Succeeded)], ItemRunEnd.Completed);
+        }
+
+        /// <summary>Null when the NAS file is the expected version; otherwise the error that says it is not (nothing is sent).</summary>
+        private async Task<Exception?> ChangedOnNasAsync(OperationControl control)
+        {
+            NasFileStamp? current;
+            try
+            {
+                current = NasFileStamp.From(await service.GetDetailsAsync(NasPath, control.Stopping).ConfigureAwait(false));
+            }
+            catch (DsmException ex) when (ex.Code == NoSuchFileCode || ex.ItemCode == NoSuchFileCode)
+            {
+                current = null;
+            }
+
+            return expected is not null && current == expected ? null : new NasFileChangedException(NasPath);
+        }
+
+        private OperationResult NotSent(Exception error) =>
+            new(OperationState.Failed, OperationReason.NotStarted, error, [new OperationItemResult(NasPath, OperationItemOutcome.Failed, error)], true);
     }
 
     /// <summary>

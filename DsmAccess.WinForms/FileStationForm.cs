@@ -14,7 +14,7 @@ internal sealed class FileListView : AccessibleListView
 }
 
 /// <summary>
-/// File Station browser: paged listing, keyboard-driven actions, downloads and recursive uploads.
+/// File Station browser: paged listing, keyboard-driven actions, opening files in programs of this computer, downloads and recursive uploads.
 /// <para>
 /// What is displayed is the committed <see cref="FileBrowserView"/> of a <see cref="FileBrowserNavigator"/>; title, path box,
 /// list, paging buttons and the context of every action are rendered from that one object, and only the result of the newest request
@@ -72,7 +72,7 @@ internal sealed class FileStationForm : Form
         var actions = new ToolStripMenuItem(Strings.FsMenuActions) { AccessibleName = Strings.Plain(Strings.FsMenuActions) };
         actions.DropDownItems.AddRange(
         [
-            Item(Strings.FsDownload, null, (_, _) => _ = DownloadSelectionAsync()),
+            Item(Strings.FsDownload, Keys.Control | Keys.S, (_, _) => _ = DownloadSelectionAsync()),
             FolderAction(Strings.FsUploadFiles, Keys.Control | Keys.O, (_, _) => _ = UploadFilesDialogAsync()),
             FolderAction(Strings.FsUploadFolder, Keys.Control | Keys.Shift | Keys.O, (_, _) => _ = UploadFolderDialogAsync()),
             new ToolStripSeparator(),
@@ -88,7 +88,7 @@ internal sealed class FileStationForm : Form
             new ToolStripSeparator(),
             Item(Strings.FsCloseWindow, null, (_, _) => Close()),
         ]);
-        var openItem = Item(Strings.FsOpen, null, (_, _) => _ = ActivateSelectionAsync());
+        var openItem = Item(Strings.FsOpen, null, (_, _) => _ = OpenSelectionAsync());
         openItem.ShortcutKeyDisplayString = "Enter";
         var propertiesItem = Item(Strings.FsProperties, Keys.Alt | Keys.Enter, (_, _) => ShowProperties());
         var compressItem = FolderAction(Strings.FsCompress, Keys.Control | Keys.Shift | Keys.Z, (_, _) => _ = CompressSelectionAsync());
@@ -112,6 +112,8 @@ internal sealed class FileStationForm : Form
             FolderAction(Strings.FsAddFavorite, Keys.Control | Keys.D, (_, _) => _ = AddFavoriteAsync()),
             FolderAction(Strings.FsRemoveFavorite, Keys.Control | Keys.Shift | Keys.D, (_, _) => _ = RemoveFavoriteAsync()),
             Item(Strings.FsFavorites, Keys.Control | Keys.B, (_, _) => _ = ShowFavoritesAsync()),
+            new ToolStripSeparator(),
+            Item(Strings.FsOpenedFiles, Keys.Control | Keys.E, (_, _) => ShowOpenedFiles()),
             new ToolStripSeparator(),
             compressItem,
             extractItem,
@@ -162,7 +164,7 @@ internal sealed class FileStationForm : Form
         _list.Columns.Add(Strings.ColType, 160);
         _list.Columns.Add(Strings.ColModified, 180);
         _list.KeyDown += OnListKeyDown;
-        _list.ItemActivate += (_, _) => _ = ActivateSelectionAsync();
+        _list.ItemActivate += (_, _) => _ = OpenSelectionAsync();
 
         var statusCaption = DialogUi.Caption(Strings.FsStatusCaption);
 
@@ -183,7 +185,7 @@ internal sealed class FileStationForm : Form
         _next.Enabled = false;
         _prev.Click += (_, _) => _ = ChangePageAsync(-1);
         _next.Click += (_, _) => _ = ChangePageAsync(1);
-        open.Click += (_, _) => _ = ActivateSelectionAsync();
+        open.Click += (_, _) => _ = OpenSelectionAsync();
         close.Click += (_, _) => Close();
 
         var buttons = new FlowLayoutPanel { FlowDirection = FlowDirection.LeftToRight, AutoSize = true, Dock = DockStyle.Fill, TabStop = false };
@@ -512,7 +514,7 @@ internal sealed class FileStationForm : Form
         {
             case Keys.Enter:
                 e.Handled = e.SuppressKeyPress = true;
-                _ = ActivateSelectionAsync();
+                _ = OpenSelectionAsync();
                 break;
             case Keys.Back:
                 e.Handled = e.SuppressKeyPress = true;
@@ -541,7 +543,11 @@ internal sealed class FileStationForm : Form
 
     // ---------------------------------------------------------------- open / download
 
-    private async Task ActivateSelectionAsync()
+    /// <summary>
+    /// Enter, the Open button and Open in the menus: a folder (or a shared folder) is displayed, a file is opened in the program Windows associates
+    /// with it (<see cref="OpenFileAsync"/>). Open acts on one item; Download (Ctrl+S) saves several at once.
+    /// </summary>
+    private async Task OpenSelectionAsync()
     {
         if (_navigator.Capture(Selected()) is not { Selection.Count: > 0 } context)
         {
@@ -549,13 +555,205 @@ internal sealed class FileStationForm : Form
             return;
         }
 
-        if (context.Selection.Count == 1 && (context.Selection[0].IsDirectory || context.Path is null))
+        if (context.Selection.Count > 1)
         {
-            await NavigateAsync(context.Selection[0].Path);
+            Notify(Strings.FsOpenOneItem);
             return;
         }
 
-        await DownloadItemsAsync(context.Selection, context.Path);
+        var item = context.Selection[0];
+        if (item.IsDirectory || context.Path is null)
+        {
+            await NavigateAsync(item.Path);
+            return;
+        }
+
+        await OpenFileAsync(item);
+    }
+
+    /// <summary>
+    /// Opens a NAS file in a program of this computer. The file is downloaded, as a session operation, into a folder of its own under the user's
+    /// temporary folder (<see cref="LocalCopyStore"/>) and handed to Windows; the session then saves the changes made to that copy back to the NAS
+    /// (<see cref="OpenedFileTracker"/>). A copy opened before in this session is opened again instead of a new download while it may hold changes
+    /// the NAS lacks or while the NAS still has the version it was made from. A copy of a file the account may not change is read-only. A type
+    /// Windows counts as able to run code asks first.
+    /// </summary>
+    private async Task OpenFileAsync(FileStationItem item)
+    {
+        var tracker = _session.OpenedFiles;
+        SetStatus(Strings.FsOpenChecking(item.Name));
+        FileStationDetails details;
+        try
+        {
+            details = await _service.GetDetailsAsync(item.Path, _lifetime.Token);
+        }
+        catch (Exception ex) when (IsCancelled(ex))
+        {
+            return;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            if (!IsDisposed)
+            {
+                RestoreStatus();
+                DialogUi.ShowError(this, Text, Strings.FsOpenFailed(item.Name, ErrorText(ex)));
+            }
+
+            return;
+        }
+
+        if (IsDisposed || tracker.IsEnded)
+        {
+            return;
+        }
+
+        if (details.IsDirectory == true)
+        {
+            await NavigateAsync(item.Path); // it has become a folder since the list was read
+            return;
+        }
+
+        // A copy that may hold changes the NAS lacks, or that was made from the version the NAS still has, is opened again. Otherwise a new copy
+        // of the current version is made; the earlier one stays on the list of opened files (see OpenedFileTracker.Find).
+        var version = NasFileStamp.From(details);
+        if (tracker.Find(item.Path) is { } earlier
+            && LocalCopyStore.Stat(earlier.LocalPath) is { } stat
+            && (earlier.InSave || earlier.HasUnsavedChanges || stat != earlier.Synced.Stat || (version is not null && version == earlier.NasVersion)))
+        {
+            Launch(earlier.LocalPath, item.Name, Strings.FsOpenedAgain(item.Name));
+            return;
+        }
+
+        if (FileLauncher.MayRunCode(item.Name)
+            && !ConfirmDialog.YesNo(this, Strings.FsOpenRunsCodeTitle, Strings.FsOpenRunsCode(item.Name)))
+        {
+            RestoreStatus();
+            return;
+        }
+
+        var lease = _gate.TryEnter("open");
+        if (lease is null)
+        {
+            NotifyBusy();
+            return;
+        }
+
+        string copy;
+        OperationSnapshot final;
+        try
+        {
+            UpdateActions();
+            try
+            {
+                copy = tracker.Store.CreateCopyPath(item.Name);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                RestoreStatus();
+                DialogUi.ShowError(this, Text, Strings.FsOpenFailed(item.Name, ErrorText(ex)));
+                return;
+            }
+
+            if (StartOperation(_service.DownloadOperation([item.Path], copy)) is not { } operation)
+            {
+                tracker.Store.Delete(copy);
+                return;
+            }
+
+            // Like a NAS task: a quick download only says so in the status; a long one gets its preview after a moment.
+            _session.OperationsUi.Watch(operation, this);
+            SetStatus(Strings.FsOpenDownloading(item.Name));
+            _ = ShowPreviewIfStillRunningAsync(operation);
+            final = await operation.WhenSettledAsync();
+            if (final.State != OperationState.Succeeded)
+            {
+                tracker.Store.Delete(copy);
+                if (!IsDisposed)
+                {
+                    UpdateActions();
+                    ReportOperation(operation, final);
+                }
+
+                return;
+            }
+        }
+        finally
+        {
+            lease.Dispose();
+            UpdateActions();
+        }
+
+        LocalFileStamp content;
+        var readOnly = details.AclWrite == false;
+        try
+        {
+            content = await Task.Run(() =>
+            {
+                if (readOnly)
+                {
+                    // The program that opens it then refuses to save over it, which is what the NAS would do.
+                    File.SetAttributes(copy, File.GetAttributes(copy) | FileAttributes.ReadOnly);
+                }
+
+                return LocalCopyStore.Fingerprint(copy);
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            tracker.Store.Delete(copy);
+            if (!IsDisposed)
+            {
+                RestoreStatus();
+                DialogUi.ShowError(this, Text, Strings.FsOpenFailed(item.Name, ErrorText(ex)));
+            }
+
+            return;
+        }
+
+        if (tracker.IsEnded)
+        {
+            tracker.Store.Delete(copy);
+            return;
+        }
+
+        tracker.Add(item.Path, copy, version, content, readOnly);
+        Launch(copy, item.Name, readOnly ? Strings.FsOpenedReadOnly(item.Name) : Strings.FsOpened(item.Name));
+    }
+
+    /// <summary>Hands a copy to Windows; the result goes to the status box (with a sound and an announcement) or, when Windows refused, an error.</summary>
+    private void Launch(string copy, string name, string opened)
+    {
+        var error = FileLauncher.Open(copy);
+        if (IsDisposed)
+        {
+            return;
+        }
+
+        if (error is null)
+        {
+            Notify(opened, NoticeKind.Result);
+        }
+        else
+        {
+            RestoreStatus();
+            DialogUi.ShowError(this, Text, Strings.FsLaunchFailed(name, ErrorText(error), copy));
+        }
+    }
+
+    /// <summary>The page information again, after a command that ended without a result of its own.</summary>
+    private void RestoreStatus()
+    {
+        if (_view is not null)
+        {
+            SetStatus(PageInfo(_view));
+        }
+    }
+
+    private void ShowOpenedFiles()
+    {
+        using var dialog = new OpenedFilesForm(_session);
+        dialog.ShowDialog(this);
+        _list.Select();
     }
 
     private Task DownloadSelectionAsync() =>
@@ -1434,6 +1632,10 @@ internal sealed class FileStationForm : Form
         {
             case UploadSourceException source:
                 return Strings.UploadSkipReasonText(source.Reason);
+            case NasFileChangedException:
+                return Strings.OpenedNasFileChanged;
+            case LocalCopyChangingException:
+                return Strings.OpenedCopyChanging;
             case UploadPlanTooLargeException large:
                 return Strings.UploadPlanTooLarge(large);
             case ExportSkippedException skipped:

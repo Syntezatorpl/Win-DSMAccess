@@ -36,8 +36,13 @@ Names of windows, fields and buttons are given as they appear in the English int
   running operations, new entries in the event history and, while one is being followed, the state of a DSM update.
 - Closing a module window does not stop its operations. If some are still running, the program says how many and reminds you of
   Ctrl+Shift+T.
-- "Program settings" (Ctrl+comma) holds the settings of the program itself. The settings of the NAS, such as accounts, shared folders,
-  services and the DSM update, are in NAS administration.
+- "Program settings" (Ctrl+comma) holds the settings of the program itself: the interface language, "Check for updates when the program
+  starts" and the update channel (Stable or Beta). The settings of the NAS, such as accounts, shared folders, services and the DSM
+  update, are in NAS administration.
+- Help, Check for updates looks for a new version of this program on GitHub. The window says whether you have the newest version or shows
+  the new one with the changes since yours; "Download and install" downloads it, closes the program as Exit does, installs it and starts
+  the program again. Enter and Esc close the window without installing ("Not now", or "Close"); during the download, Esc cancels it. The
+  same window opens by itself after the program starts when a new version is found, unless the check at start is turned off.
 - If operations are running when you exit, sign out or change the profile, the program asks first, and No keeps the session. Ending the
   session stops downloads and uploads: local files stay as they were, and a file being uploaded may not arrive. Copying, moving,
   deleting and archives go on on the NAS, but the program no longer follows them. The following of a DSM update stops too; the
@@ -152,6 +157,27 @@ In progress windows:
   copies them. The column Expires shows the date the NAS gives, without a time zone.
 - When you create a link with "Set an expiration date", only the date is sent to the NAS, and it must be later than today. The NAS
   decides the time of day.
+
+### Opening files and saving their changes
+
+- Open (Enter) works on one item. A file is downloaded into a folder of its own under %TEMP%\DSMAccess\Opened and opened in the program
+  Windows uses for its type; for a type without a program, Windows shows its "Open with" dialog. Download (Ctrl+S) saves the selected
+  items on this computer, several items or a folder as one ZIP file.
+- Changes you save in that program are uploaded over the file on the NAS a few seconds after the program stops writing. The upload
+  appears in the program operations (Ctrl+Shift+T) like any other. A file saved again without changes is not sent.
+- Before each upload the program checks that the file on the NAS is still the version it opened. If someone changed, deleted or moved
+  it in the meantime, nothing is sent, and "Files opened from the NAS" (Ctrl+E) shows the conflict. "Save to the NAS" there replaces the
+  file on the NAS with your copy, after a confirmation.
+- A save that the NAS refused is tried again after the next change of the file; "Save to the NAS" tries at once. A save with an unknown
+  outcome is never sent again by itself.
+- A file that the NAS does not let your account change opens read-only. A file that can run a program or a script, such as .exe, .bat or
+  .js, asks before it opens.
+- Opening the same file again opens the same copy while it holds changes or while the NAS still has the version it was made from.
+  Otherwise a new copy of the current version is downloaded, and the earlier copy stays on the list.
+- "Files opened from the NAS" (Ctrl+E) lists the copies of the session with their state. Enter opens a copy again. Delete removes it
+  from the list and deletes the copy; a copy with changes the NAS may not have asks first.
+- When the session ends, copies without unsaved changes are deleted. If a copy may hold changes the NAS does not have, the program asks
+  before it ends the session, and such copies stay in %TEMP%\DSMAccess\Opened.
 
 ## System and storage
 

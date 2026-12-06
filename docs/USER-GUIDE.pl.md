@@ -34,8 +34,13 @@ Nazwy okien, pól i przycisków są podane tak, jak w polskim interfejsie.
 - Pole „Stan sesji” pod listą podaje NAS, konto, adres, to, czy połączenie jest szyfrowane, liczbę trwających operacji, nowe wpisy
   w historii zdarzeń, a w czasie śledzenia aktualizacji DSM także jej stan.
 - Zamknięcie okna modułu nie zatrzymuje jego operacji. Jeśli jakieś trwają, program podaje ich liczbę i przypomina o Ctrl+Shift+T.
-- „Ustawienia programu” (Ctrl+przecinek) to ustawienia samego programu. Ustawienia NAS-a, takie jak konta, foldery udostępnione, usługi
-  i aktualizacja DSM, są w Administracji NAS.
+- „Ustawienia programu” (Ctrl+przecinek) to ustawienia samego programu: język interfejsu, „Sprawdzaj aktualizacje po uruchomieniu
+  programu” i kanał aktualizacji (Stabilny albo Beta). Ustawienia NAS-a, takie jak konta, foldery udostępnione, usługi i aktualizacja DSM,
+  są w Administracji NAS.
+- Pomoc, Sprawdź aktualizacje szuka nowej wersji tego programu na GitHubie. Okno mówi, że masz najnowszą wersję, albo pokazuje nową
+  wersję i zmiany od twojej; „Pobierz i zainstaluj” pobiera ją, zamyka program jak polecenie Zakończ, instaluje ją i uruchamia program
+  ponownie. Enter i Esc zamykają okno bez instalowania („Nie teraz” albo „Zamknij”); w czasie pobierania Esc je anuluje. To samo okno
+  otwiera się samo po uruchomieniu programu, gdy jest nowa wersja, chyba że sprawdzanie po uruchomieniu jest wyłączone.
 - Jeśli przy zakończeniu, wylogowaniu albo zmianie profilu trwają operacje, program najpierw pyta, a odpowiedź Nie zachowuje sesję.
   Zakończenie sesji zatrzymuje pobieranie i wysyłanie: pliki lokalne zostają bez zmian, a wysyłany plik może nie dotrzeć. Kopiowanie,
   przenoszenie, usuwanie i archiwa trwają na NAS-ie, ale program przestaje je śledzić. Zatrzymuje się też śledzenie aktualizacji DSM;
@@ -152,6 +157,27 @@ W oknach postępu:
   w wierszu, a „Kopiuj adres” je kopiuje. Kolumna „Wygasa” podaje datę od NAS-a, bez strefy czasowej.
 - Przy tworzeniu linku z opcją „Ustaw datę wygaśnięcia” do NAS-a trafia tylko data, która musi być późniejsza niż dzisiejsza. Godzinę
   ustala NAS.
+
+### Otwieranie plików i zapisywanie zmian
+
+- Otwórz (Enter) działa na jednym elemencie. Plik jest pobierany do osobnego folderu w %TEMP%\DSMAccess\Opened i otwierany w programie,
+  którego Windows używa dla jego typu; dla typu bez programu Windows pokazuje okno „Otwórz za pomocą”. Pobierz (Ctrl+S) zapisuje
+  zaznaczone elementy na tym komputerze, kilka elementów albo folder jako jeden plik ZIP.
+- Zmiany zapisane w tym programie są wysyłane na NAS w miejsce pliku kilka sekund po tym, jak program przestanie zapisywać. Wysyłanie
+  widać w operacjach programu (Ctrl+Shift+T), jak każde inne. Plik zapisany ponownie bez zmian nie jest wysyłany.
+- Przed każdym wysłaniem program sprawdza, czy plik na NAS-ie jest nadal tą wersją, którą otworzył. Jeśli ktoś w międzyczasie go
+  zmienił, usunął albo przeniósł, nic nie jest wysyłane, a okno „Pliki otwarte z NAS-a” (Ctrl+E) pokazuje konflikt. „Zapisz na NAS-ie”
+  w tym oknie zastępuje plik na NAS-ie Twoją kopią, po potwierdzeniu.
+- Zapis, którego NAS odmówił, jest ponawiany po następnej zmianie pliku; „Zapisz na NAS-ie” próbuje od razu. Zapis o nieznanym wyniku
+  nigdy nie jest wysyłany ponownie sam z siebie.
+- Plik, którego NAS nie pozwala Twojemu kontu zmieniać, otwiera się tylko do odczytu. Plik, który może uruchomić program lub skrypt,
+  na przykład .exe, .bat albo .js, przed otwarciem wymaga potwierdzenia.
+- Ponowne otwarcie tego samego pliku otwiera tę samą kopię, dopóki ma ona zmiany albo dopóki NAS ma wersję, z której powstała.
+  W przeciwnym razie pobierana jest nowa kopia bieżącej wersji, a wcześniejsza zostaje na liście.
+- „Pliki otwarte z NAS-a” (Ctrl+E) to lista kopii z tej sesji wraz z ich stanem. Enter otwiera kopię ponownie. Delete usuwa ją z listy
+  i kasuje kopię; przy kopii ze zmianami, których może nie być na NAS-ie, program najpierw pyta.
+- Po zakończeniu sesji kopie bez niezapisanych zmian są kasowane. Jeśli kopia może mieć zmiany, których nie ma na NAS-ie, program pyta
+  przed zakończeniem sesji, a takie kopie zostają w %TEMP%\DSMAccess\Opened.
 
 ## System i pamięć masowa
 

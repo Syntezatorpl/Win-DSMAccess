@@ -4,49 +4,47 @@ namespace DsmAccess.WinForms;
 internal static partial class Strings
 {
     // ---------------------------------------------------------------- sort command (context menu, module "Akcje" menu)
-    public static string SortMenu => T("&Sortuj według", "&Sort by");
+    public static string SortMenu => L("SortMenu");
     public static string SortMenuName => Plain(SortMenu);
-    public static string SortMenuDescription => T("Automatyczne odświeżanie nie zmienia kolejności wierszy.", "Automatic refreshing does not change the row order.");
-    public static string SortContextMenuName => T("Menu podręczne listy", "List context menu");
+    public static string SortMenuDescription => L("SortMenuDescription");
+    public static string SortContextMenuName => L("SortContextMenuName");
     /// <summary>The accessible name of a column entry of the "Sort by" submenu: the column's own header.</summary>
     public static string SortColumnName(string column) => column;
-    public static string SortAscending => T("&Rosnąco", "&Ascending");
+    public static string SortAscending => L("SortAscending");
     public static string SortAscendingName => Plain(SortAscending);
-    public static string SortDescending => T("&Malejąco", "&Descending");
+    public static string SortDescending => L("SortDescending");
     public static string SortDescendingName => Plain(SortDescending);
-    public static string SortLoadedOrder => T("Kolejność &wczytania", "&Loaded order");
+    public static string SortLoadedOrder => L("SortLoadedOrder");
     public static string SortLoadedOrderName => Plain(SortLoadedOrder);
-    public static string SortAgain => T("Sortuj &ponownie", "Sort &again");
+    public static string SortAgain => L("SortAgain");
     public static string SortAgainName => Plain(SortAgain);
-    public static string SortAgainCurrent => T("Kolejność odpowiada sortowaniu.", "The order matches the sorting.");
-    public static string SortAgainStale => T("Wartości zmieniły się od ostatniego sortowania.", "Values changed since the last sort.");
-    public static string SortDynamic => T("Sortuj na &bieżąco", "Keep so&rted");
+    public static string SortAgainCurrent => L("SortAgainCurrent");
+    public static string SortAgainStale => L("SortAgainStale");
+    public static string SortDynamic => L("SortDynamic");
     public static string SortDynamicName => Plain(SortDynamic);
-    public static string SortDynamicDescription => T(
-        "Każde odświeżenie przestawia wiersze; czytnik ekranu może stracić pozycję.",
-        "Every refresh moves rows; a screen reader may lose its place.");
-    public static string SortNeedsColumn => T("Najpierw wybierz kolumnę sortowania.", "Choose a sort column first.");
+    public static string SortDynamicDescription => L("SortDynamicDescription");
+    public static string SortNeedsColumn => L("SortNeedsColumn");
 
     /// <summary>The suffix written into the sorted column's header (what a screen reader reads with the cell).</summary>
     public static string SortHeaderSuffix(bool ascending, bool dynamic) => (ascending, dynamic) switch
     {
         (true, false) => SortAscendingSuffix,
         (false, false) => SortDescendingSuffix,
-        (true, true) => T(" (rosnąco, na bieżąco)", " (ascending, kept sorted)"),
-        _ => T(" (malejąco, na bieżąco)", " (descending, kept sorted)"),
+        (true, true) => L("SortHeaderSuffix.true_true"),
+        _ => L("SortHeaderSuffix.Other"),
     };
 
     /// <summary>The sort state as one sentence (announced after a sort command).</summary>
     public static string SortState(string? column, bool ascending, bool dynamic, bool inOrder) => column is null
-        ? T("Kolejność wczytania, bez sortowania.", "Loaded order, not sorted.")
-        : T($"Posortowano: {column}, {(ascending ? "rosnąco" : "malejąco")}.", $"Sorted: {column}, {(ascending ? "ascending" : "descending")}.")
-          + (dynamic ? T(" Na bieżąco.", " Kept sorted.") : string.Empty)
-          + (inOrder ? string.Empty : T(" Wartości zmieniły się od sortowania.", " Values changed since sorting."));
+        ? L("SortState.1")
+        : (ascending ? L("SortState.2", ("column", column)) : L("SortState.3", ("column", column)))
+          + (dynamic ? L("SortState.4") : string.Empty)
+          + (inOrder ? string.Empty : L("SortState.5"));
 
     // ---------------------------------------------------------------- permissions: pending edits versus the last read
-    public static string PermLastReadOwn(string level) => T($"; ostatni odczyt z NAS-a: {level}", $"; as last read from the NAS: {level}");
-    public static string PermNoOwnRight => T("brak jawnego prawa", "no explicit right");
+    public static string PermLastReadOwn(string level) => L("PermLastReadOwn", ("level", level));
+    public static string PermNoOwnRight => L("PermNoOwnRight");
     public static string PermPendingCount(int rows) => rows == 0
-        ? T("Brak niezapisanych zmian.", "No unsaved changes.")
-        : T($"Niezapisane zmiany w wierszach: {rows}.", $"Unsaved changes in rows: {rows}.");
+        ? L("PermPendingCount.1")
+        : L("PermPendingCount.2", ("rows", rows));
 }

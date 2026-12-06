@@ -10,7 +10,7 @@ Describe the change in one or two sentences. Link the issue if there is one.
 
 For a change to a window, a text or a shortcut:
 
-- [ ] Every new or changed text is in the `Strings` table in Polish and English.
+- [ ] Every new or changed text is in `en.ini` and `pl.ini` (`DsmAccess.WinForms/Languages`, see TRANSLATING.md).
 - [ ] The change was tried with the keyboard alone and with a screen reader. Screen reader and version:
 - [ ] `docs/KEYBOARD.md` and `docs/USER-GUIDE.md` and their Polish versions are updated, if a shortcut or the behavior of a module changed.
 
