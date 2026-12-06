@@ -48,3 +48,110 @@ jobs:
       # session, so they are left out here. BUILD.md says how to run them.
       - name: Test
         run: dotnet test -c Release --no-build --filter "Category!=UI"
+
+  # Builds the installer as BUILD.md, "Installer", describes it and installs it silently for the runner's user twice: first with the
+  # runner's .NET, which Setup must find, then without it, when Setup must download and install the .NET Desktop Runtime 10.0.
+  installer:
+    name: Installer
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Install the .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      - name: Install Inno Setup
+        run: choco install innosetup --version=6.7.1 --no-progress -y
+
+      - name: Build the installer
+        shell: pwsh
+        run: ./installer/build-installer.ps1 -OutputDir "$env:RUNNER_TEMP\installer"
+
+      - name: Install, check and uninstall
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem -Path "$env:RUNNER_TEMP\installer" -Filter '*_setup.exe' | Select-Object -First 1
+          $log = Join-Path $env:RUNNER_TEMP 'setup.log'
+          $process = Start-Process -FilePath $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"" -Wait -PassThru
+          Get-Content -LiteralPath $log
+          if ($process.ExitCode -ne 0) { throw "Setup ended with exit code $($process.ExitCode)." }
+
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\DSM Access'
+          $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'DSM Access.lnk'
+          $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{09660121-C748-4180-8DCB-5FB250833B8F}_is1'
+          if (-not (Test-Path -LiteralPath (Join-Path $app 'dsm-access.exe'))) { throw "dsm-access.exe is not in $app." }
+          if (-not (Test-Path -LiteralPath $shortcut)) { throw "The Start menu shortcut $shortcut is missing." }
+          if (-not (Test-Path -LiteralPath $uninstallKey)) { throw 'The uninstall entry is not in HKCU.' }
+          if (-not (Select-String -LiteralPath $log -SimpleMatch '.NET Desktop Runtime 10.0 for x64 found in' -Quiet)) {
+            throw 'Setup did not find the .NET Desktop Runtime 10.0 of the runner.'
+          }
+
+          $process = Start-Process -FilePath (Join-Path $app 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "The uninstaller ended with exit code $($process.ExitCode)." }
+          # The uninstaller finishes in a copy of itself; give it time to remove its own folder.
+          $deadline = (Get-Date).AddMinutes(1)
+          while ((Test-Path -LiteralPath $app) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 2 }
+          if (Test-Path -LiteralPath $app) { throw "$app is still there after the uninstall." }
+          if (Test-Path -LiteralPath $shortcut) { throw 'The Start menu shortcut is still there after the uninstall.' }
+          if (Test-Path -LiteralPath $uninstallKey) { throw 'The uninstall entry is still there after the uninstall.' }
+
+      # The path of a computer without the runtime. The runner's .NET 10.0 runtimes are removed: first the registered x64 products
+      # (otherwise Microsoft's installer would find them and install nothing), then the version folders that the SDK brought. Setup
+      # must then download Microsoft's installer, check its signature, run it and find the runtime, and the program must start.
+      - name: Install without a .NET runtime
+        shell: pwsh
+        run: |
+          dotnet build-server shutdown | Out-Null
+          Get-Process -Name dotnet, VBCSCompiler -ErrorAction SilentlyContinue | Stop-Process -Force
+          $products = Get-ChildItem -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall' | Get-ItemProperty |
+            Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -match '^Microsoft (Windows Desktop Runtime|\.NET Runtime) - 10\.\S+ \(x64\)$' }
+          foreach ($product in $products) {
+            $msiexec = Start-Process -FilePath msiexec.exe -ArgumentList '/x', $product.PSChildName, '/qn', '/norestart', 'IGNOREDEPENDENCIES=ALL' -Wait -PassThru
+            Write-Host "Removed $($product.DisplayName): exit code $($msiexec.ExitCode)"
+          }
+          foreach ($framework in 'Microsoft.NETCore.App', 'Microsoft.WindowsDesktop.App') {
+            Get-ChildItem -Path (Join-Path $env:ProgramFiles "dotnet\shared\$framework") -Directory -Filter '10.*' -ErrorAction SilentlyContinue |
+              Remove-Item -Recurse -Force
+          }
+          & (Join-Path $env:ProgramFiles 'dotnet\dotnet.exe') --list-runtimes
+
+          $setup = Get-ChildItem -Path "$env:RUNNER_TEMP\installer" -Filter '*_setup.exe' | Select-Object -First 1
+          $log = Join-Path $env:RUNNER_TEMP 'setup-runtime.log'
+          $process = Start-Process -FilePath $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"" -Wait -PassThru
+          Get-Content -LiteralPath $log
+          if ($process.ExitCode -ne 0) { throw "Setup ended with exit code $($process.ExitCode)." }
+          foreach ($line in '.NET Desktop Runtime 10.0 for x64 not found.', 'The downloaded runtime installer is signed by Microsoft.',
+                            'The .NET Desktop Runtime installer ended with exit code 0.', '.NET Desktop Runtime 10.0 for x64 found in') {
+            if (-not (Select-String -LiteralPath $log -SimpleMatch $line -Quiet)) { throw "The setup log lacks: $line" }
+          }
+          & (Join-Path $env:ProgramFiles 'dotnet\dotnet.exe') --list-runtimes
+
+          # Without a runtime the program would end at once; DOTNET_DISABLE_GUI_ERRORS keeps the .NET host from waiting in a dialog.
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\DSM Access'
+          $env:DOTNET_DISABLE_GUI_ERRORS = '1'
+          $env:DSMACCESS_SECRET_STORE = 'memory'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'appdata'
+          $program = Start-Process -FilePath (Join-Path $app 'dsm-access.exe') -PassThru
+          Start-Sleep -Seconds 15
+          if ($program.HasExited) { throw "dsm-access.exe ended with exit code $($program.ExitCode)." }
+          Stop-Process -Id $program.Id -Force
+
+          $process = Start-Process -FilePath (Join-Path $app 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "The uninstaller ended with exit code $($process.ExitCode)." }
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: ${{ runner.temp }}/installer/*_setup.exe
+          if-no-files-found: error
+          retention-days: 14

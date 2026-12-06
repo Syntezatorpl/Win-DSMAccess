@@ -8,6 +8,7 @@ This file is for people who build DSM Access for Windows from source or prepare 
 - The .NET 10 SDK, version 10.0.404 or a later 10.0 feature band. `global.json` pins it (`rollForward: latestFeature`, no prerelease
   SDKs). If `dotnet --list-sdks` lists no 10.0 SDK, the `dotnet` on your PATH is older and cannot build `net10.0-windows`.
 - Windows 10 or Windows 11, x64. Building and running the program need no administrator rights.
+- For the installer only: Inno Setup 6.7 or later (https://jrsoftware.org/isdl.php). CI builds the installer with Inno Setup 6.7.1.
 - Target frameworks: `net10.0` for DsmAccess.Core, `net10.0-windows` for the program and the tests. .NET 10 is a long-term support
   release, supported until 2028-11-14; .NET 8 and .NET 9 reached the end of support on 2026-11-10
   (source: https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json).
@@ -107,8 +108,9 @@ manual step.
 
 ## Release package
 
-A release is one framework-dependent ZIP package for Windows x64. It contains no .NET runtime files: users install the .NET Desktop
-Runtime 10.0 for x64 themselves, as described under "Requirements" in [README.md](README.md). No self-contained package is published.
+A release is one framework-dependent ZIP package for Windows x64 and an installer of the same files (see "Installer"). Neither contains
+.NET runtime files: users install the .NET Desktop Runtime 10.0 for x64 themselves, as described under "Requirements" in
+[README.md](README.md), or let the installer download it. No self-contained package is published.
 
 ```powershell
 dotnet publish DsmAccess.WinForms -c Release -r win-x64 --self-contained false -p:ContinuousIntegrationBuild=true -o <out>
@@ -146,7 +148,66 @@ Release checklist:
 Compress-Archive -Path <out>\* -DestinationPath Win-DSMAccess_1.0.0_x64.zip
 ```
 
+12. Build the installer from the same output folder, so that it holds the same files as the ZIP file (see "Installer"):
+
+```powershell
+.\installer\build-installer.ps1 -PublishDir <out>
+```
+
+13. On a computer or virtual machine without the .NET Desktop Runtime 10.0, as a standard user and with a screen reader: run the
+   installer, leave the runtime option on, accept the UAC prompt of Microsoft's installer, and start the program from the last page.
+   Then uninstall it in the list of installed apps in Windows Settings. CI installs only silently, with administrator rights and
+   without a screen reader.
+14. Attach the ZIP file and the installer to the release.
+
+## Installer
+
+`installer\DsmAccess.iss` is an Inno Setup script for an installer of the same framework-dependent program.
+`installer\build-installer.ps1` builds it:
+
+```powershell
+.\installer\build-installer.ps1
+```
+
+- Without `-PublishDir`, the script publishes with the command under "Release package" into a new temporary folder, deletes the folder
+  afterwards, and undoes the change to the lock files when they had no other changes. With `-PublishDir <out>` it packages an existing
+  publish folder and runs no publish. It refuses a self-contained publish.
+- The version comes from `<Version>` in `Directory.Build.props`. The installer is
+  `artifacts\installer\Win-DSMAccess_<version>_x64_setup.exe` (ignored by Git), or the same name in the folder given with `-OutputDir`.
+- The script finds `ISCC.exe` on the PATH or in the usual folders of Inno Setup 7 and 6. `-Iscc <path>` names another one.
+
+What the installer does:
+
+- It installs for the current Windows user only, without administrator rights (`PrivilegesRequired=lowest`): the program goes into
+  `%LOCALAPPDATA%\Programs\DSM Access`, the uninstall entry into `HKCU`, the shortcut into the user's Start menu, and on request a
+  shortcut onto the desktop. It runs on Windows 10 version 1607 or later, x64 only. Its language is Polish on a Polish system and
+  English otherwise, like the program.
+- It looks for a release 10.0.x of both `Microsoft.NETCore.App` and `Microsoft.WindowsDesktop.App` where the .NET host of an x64 program
+  looks: `DOTNET_ROOT_X64`, `DOTNET_ROOT`, the location registered under `HKLM\SOFTWARE\dotnet\Setup\InstalledVersions\x64` (32-bit
+  registry view) and `%ProgramFiles%\dotnet`. A preview and a version folder without its `.deps.json` do not count.
+- When the runtime is missing, the task "installruntime" (on by default, also in silent installations) downloads
+  `https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe`, Microsoft's link to the newest 10.0 release. Setup runs the file
+  only if `Get-AuthenticodeSignature` in Windows PowerShell reports a valid signature of Microsoft Corporation. It runs it with
+  `/install /passive /norestart` (`/quiet` in a silent installation); that installer asks for administrator rights itself. Afterwards
+  Setup looks for the runtime again instead of trusting the exit code. Exit code 3010 makes Setup ask for a restart at the end.
+- A download, signature or installation that fails leaves the runtime out and says so; DSM Access is installed anyway, and the last
+  page offers to open https://dotnet.microsoft.com/download/dotnet/10.0 instead of starting the program.
+- A running `dsm-access.exe` is closed through the Restart Manager after the user agrees, and is not started again.
+- The uninstaller removes the program folder, the shortcuts and the uninstall entry. `%APPDATA%\DSMAccess`, the items in Windows
+  Credential Manager and the .NET runtime stay.
+- Setup always writes a log, `Setup Log <date> #<number>.txt` in `%TEMP%`.
+
+The CI job "Installer" (`.github/workflows/ci.yml`) builds the installer and installs it silently twice for the runner's user:
+
+1. With the runner's .NET: it checks the program folder, the Start menu shortcut, the uninstall entry and that Setup found the runtime,
+   then uninstalls the program and checks that all three are gone.
+2. Without the .NET 10.0 runtimes, which the job removes from the runner first: Setup must download Microsoft's installer, find a valid
+   signature, run it and find the runtime afterwards, and `dsm-access.exe` must then start and keep running.
+
+The job keeps the installer as a workflow artifact for 14 days. The interactive wizard, the UAC prompt and a screen reader are checked
+by hand (step 13 of the release checklist).
+
 ## Code signing
 
-No code signing is set up. `dsm-access.exe` is not signed (`Get-AuthenticodeSignature` reports `NotSigned`), so SmartScreen may warn on
-first start. Signing would need a code signing certificate. Do not describe a binary as signed.
+No code signing is set up. `dsm-access.exe` and the installer are not signed (`Get-AuthenticodeSignature` reports `NotSigned`), so
+SmartScreen may warn on first start. Signing would need a code signing certificate. Do not describe a binary as signed.
