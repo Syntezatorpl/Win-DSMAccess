@@ -168,6 +168,10 @@ The interface follows the Windows display language: Polish on a Polish system, E
 "Interface language" in the sign-in window or in the program settings window (Ctrl+comma in the module list). The change takes effect
 after the program is restarted.
 
+The texts of the program are in language files, one per language. A translation into another language can be tried out without
+building the program, by putting its file into a `Languages` folder next to dsm-access.exe; [TRANSLATING.md](TRANSLATING.md) explains how
+to write one.
+
 ## Known limitations
 
 - Windows x64 only. There is no ARM64 build.

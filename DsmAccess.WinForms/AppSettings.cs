@@ -27,9 +27,12 @@ internal static class AppSettings
         }
     }
 
-    /// <summary>"system" (default, also when the file is missing or unreadable), "pl" or "en".</summary>
+    /// <summary>
+    /// "system" (default, also when the file is missing or unreadable) or the code of an available language, such as "pl" or "en". A saved
+    /// language whose file is no longer there counts as "system".
+    /// </summary>
     public static string UiLanguage =>
-        ReadString(UiLanguageKey) is { } code && code is "pl" or "en" ? code : LanguageSystem;
+        ReadString(UiLanguageKey) is { } code && UiLanguages.Find(code) is { } language ? language.Code : LanguageSystem;
 
     /// <summary>The profile used last; the sign-in form resumes its stored session at program start.</summary>
     public static Guid? LastProfileId => Guid.TryParse(ReadString(LastProfileKey), out var id) ? id : null;

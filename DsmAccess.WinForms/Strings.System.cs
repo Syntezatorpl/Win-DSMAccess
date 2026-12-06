@@ -3,177 +3,172 @@ namespace DsmAccess.WinForms;
 /// <summary>Strings of "System i pamięć masowa".</summary>
 internal static partial class Strings
 {
-    public static string SysTitle => T("System i pamięć masowa", "System and storage");
-    public static string SysSectionLabel => T("&Sekcja:", "&Section:");
+    public static string SysTitle => L("SysTitle");
+    public static string SysSectionLabel => L("SysSectionLabel");
     public static string SysSectionName => NameOf(SysSectionLabel);
-    public static string SysSectionDescription => T("F5 odświeża dane.", "F5 refreshes the data.");
-    public static string SysListLabel => T("&Dane sekcji:", "Section &data:");
-    public static string SysDetailLabel => T("S&zczegóły:", "Deta&ils:");
+    public static string SysSectionDescription => L("SysSectionDescription");
+    public static string SysListLabel => L("SysListLabel");
+    public static string SysDetailLabel => L("SysDetailLabel");
     public static string SysDetailName => NameOf(SysDetailLabel);
 
-    public static string SysRefresh => T("&Odśwież", "&Refresh");
+    public static string SysRefresh => L("SysRefresh");
     public static string SysRefreshName => Plain(SysRefresh);
-    public static string SysPause => T("&Wstrzymaj odświeżanie", "&Pause refresh");
-    public static string SysResume => T("&Wznów odświeżanie", "&Resume refresh");
+    public static string SysPause => L("SysPause");
+    public static string SysResume => L("SysResume");
     public static string SysResumeName => Plain(SysResume);
-    public static string SysAutoOn(int seconds) => T($"Odświeżanie co {seconds} s.", $"Refreshing every {seconds} s.");
-    public static string SysAutoOff => T("Odświeżanie wstrzymane.", "Refresh paused.");
-    public static string SysLoading(string section) => T($"Wczytywanie: {section}…", $"Loading: {section}…");
-    public static string SysLoadFailed(string reason) => T($"Nie udało się wczytać danych: {reason}", $"Could not load the data: {reason}");
+    public static string SysAutoOn(int seconds) => L("SysAutoOn", ("seconds", seconds));
+    public static string SysAutoOff => L("SysAutoOff");
+    public static string SysLoading(string section) => L("SysLoading", ("section", section));
+    public static string SysLoadFailed(string reason) => L("SysLoadFailed", ("reason", reason));
 
     // Sections
-    public static string SysSecInfo => T("Informacje o NAS-ie", "NAS information");
-    public static string SysSecMonitor => T("Monitor zasobów", "Resource monitor");
-    public static string SysSecServices => T("Usługi (grupy procesów)", "Services (process groups)");
-    public static string SysSecProcesses => T("Procesy", "Processes");
-    public static string SysSecConnections => T("Aktywne połączenia", "Active connections");
-    public static string SysSecOpenFiles => T("Otwarte pliki", "Open files");
-    public static string SysSecPools => T("Pule pamięci masowej", "Storage pools");
-    public static string SysSecVolumes => T("Wolumeny", "Volumes");
-    public static string SysSecDisks => T("Dyski fizyczne", "Physical disks");
-    public static string SysSecExternal => T("Urządzenia zewnętrzne", "External devices");
+    public static string SysSecInfo => L("SysSecInfo");
+    public static string SysSecMonitor => L("SysSecMonitor");
+    public static string SysSecServices => L("SysSecServices");
+    public static string SysSecProcesses => L("SysSecProcesses");
+    public static string SysSecConnections => L("SysSecConnections");
+    public static string SysSecOpenFiles => L("SysSecOpenFiles");
+    public static string SysSecPools => L("SysSecPools");
+    public static string SysSecVolumes => L("SysSecVolumes");
+    public static string SysSecDisks => L("SysSecDisks");
+    public static string SysSecExternal => L("SysSecExternal");
 
     // Columns
-    public static string SysColProperty => T("Właściwość", "Property");
-    public static string SysColValue => T("Wartość", "Value");
-    public static string SysColMetric => T("Wskaźnik", "Metric");
-    public static string SysColService => T("Usługa", "Service");
-    public static string SysColCpu => T("Procesor", "Processor");
-    public static string SysColMemory => T("Pamięć", "Memory");
-    public static string SysColProcesses => T("Procesy", "Processes");
-    public static string SysColCpuTime => T("Czas procesora", "CPU time");
-    public static string SysColRead => T("Odczyt", "Read");
-    public static string SysColWrite => T("Zapis", "Write");
-    public static string SysColProcess => T("Proces", "Process");
-    public static string SysColAccount => T("Konto", "Account");
-    public static string SysColProtocol => T("Protokół", "Protocol");
-    public static string SysColAddress => T("Adres", "Address");
-    public static string SysColResource => T("Zasób", "Resource");
-    public static string SysColOpened => T("Otwarto", "Opened");
-    public static string SysColClient => T("Klient", "Client");
-    public static string SysColLocation => T("Lokalizacja", "Location");
-    public static string SysColFile => T("Plik", "File");
-    public static string SysColFolder => T("Folder", "Folder");
-    public static string SysColHost => T("Host", "Host");
-    public static string SysColName => T("Nazwa", "Name");
-    public static string SysColState => T("Stan", "Status");
-    public static string SysColRaid => T("Typ RAID", "RAID type");
-    public static string SysColDisks => T("Dyski", "Disks");
-    public static string SysColCapacity => T("Pojemność", "Capacity");
-    public static string SysColFileSystem => T("System plików", "File system");
-    public static string SysColSpace => T("Miejsce", "Space");
-    public static string SysColUsage => T("Użycie", "Usage");
-    public static string SysColOperation => T("Operacja", "Operation");
-    public static string SysColSmart => T("Kondycja (SMART)", "Health (SMART)");
-    public static string SysColTemperature => T("Temperatura", "Temperature");
-    public static string SysColBadSectors => T("Uszkodzone sektory", "Bad sectors");
-    public static string SysColConnection => T("Połączenie", "Connection");
-    public static string SysColMaker => T("Producent", "Maker");
-    public static string SysColModel => T("Model", "Model");
+    public static string SysColProperty => L("SysColProperty");
+    public static string SysColValue => L("SysColValue");
+    public static string SysColMetric => L("SysColMetric");
+    public static string SysColService => L("SysColService");
+    public static string SysColCpu => L("SysColCpu");
+    public static string SysColMemory => L("SysColMemory");
+    public static string SysColProcesses => L("SysColProcesses");
+    public static string SysColCpuTime => L("SysColCpuTime");
+    public static string SysColRead => L("SysColRead");
+    public static string SysColWrite => L("SysColWrite");
+    public static string SysColProcess => L("SysColProcess");
+    public static string SysColAccount => L("SysColAccount");
+    public static string SysColProtocol => L("SysColProtocol");
+    public static string SysColAddress => L("SysColAddress");
+    public static string SysColResource => L("SysColResource");
+    public static string SysColOpened => L("SysColOpened");
+    public static string SysColClient => L("SysColClient");
+    public static string SysColLocation => L("SysColLocation");
+    public static string SysColFile => L("SysColFile");
+    public static string SysColFolder => L("SysColFolder");
+    public static string SysColHost => L("SysColHost");
+    public static string SysColName => L("SysColName");
+    public static string SysColState => L("SysColState");
+    public static string SysColRaid => L("SysColRaid");
+    public static string SysColDisks => L("SysColDisks");
+    public static string SysColCapacity => L("SysColCapacity");
+    public static string SysColFileSystem => L("SysColFileSystem");
+    public static string SysColSpace => L("SysColSpace");
+    public static string SysColUsage => L("SysColUsage");
+    public static string SysColOperation => L("SysColOperation");
+    public static string SysColSmart => L("SysColSmart");
+    public static string SysColTemperature => L("SysColTemperature");
+    public static string SysColBadSectors => L("SysColBadSectors");
+    public static string SysColConnection => L("SysColConnection");
+    public static string SysColMaker => L("SysColMaker");
+    public static string SysColModel => L("SysColModel");
 
     // NAS information
-    public static string SysInfoModel => T("Model", "Model");
-    public static string SysInfoSerial => T("Numer seryjny", "Serial number");
-    public static string SysInfoVersion => T("Wersja DSM", "DSM version");
-    public static string SysInfoMemory => T("Pamięć", "Memory");
-    public static string SysInfoUptime => T("Czas działania", "Uptime");
-    public static string SysInfoTemperature => T("Temperatura", "Temperature");
-    public static string SysInfoThermal => T("Stan termiczny", "Thermal status");
-    public static string SysThermalNormal => T("Prawidłowy", "Normal");
-    public static string SysThermalWarning => T("Ostrzeżenie: temperatura zbyt wysoka", "Warning: temperature too high");
-    public static string SysMegabytes(long mb) => $"{mb} MB";
-    public static string SysUptimeDays(long d, long h, long m) => T($"{d} d {h} godz. {m} min", $"{d} d {h} h {m} min");
-    public static string SysUptimeHours(long h, long m) => T($"{h} godz. {m} min", $"{h} h {m} min");
-    public static string SysUptimeMinutes(long m) => $"{m} min";
-    public static string SysSummaryNas(string model, string version) => T($"{model}, {version}", $"{model}, {version}");
+    public static string SysInfoModel => L("SysInfoModel");
+    public static string SysInfoSerial => L("SysInfoSerial");
+    public static string SysInfoVersion => L("SysInfoVersion");
+    public static string SysInfoMemory => L("SysInfoMemory");
+    public static string SysInfoUptime => L("SysInfoUptime");
+    public static string SysInfoTemperature => L("SysInfoTemperature");
+    public static string SysInfoThermal => L("SysInfoThermal");
+    public static string SysThermalNormal => L("SysThermalNormal");
+    public static string SysThermalWarning => L("SysThermalWarning");
+    public static string SysMegabytes(long mb) => L("SysMegabytes", ("megabytes", mb));
+    public static string SysUptimeDays(long d, long h, long m) => L("SysUptimeDays", ("days", d), ("hours", h), ("minutes", m));
+    public static string SysUptimeHours(long h, long m) => L("SysUptimeHours", ("hours", h), ("minutes", m));
+    public static string SysUptimeMinutes(long m) => L("SysUptimeMinutes", ("minutes", m));
+    public static string SysSummaryNas(string model, string version) => L("SysSummaryNas", ("model", model), ("version", version));
 
     // Resource monitor
-    public static string SysMonCpu => T("Procesor: obciążenie", "Processor: load");
-    public static string SysMonCpuDetail => T("Procesor: szczegóły", "Processor: detail");
-    public static string SysMonLoad => T("Procesor: średnie obciążenie", "Processor: load average");
-    public static string SysMonMemory => T("Pamięć: użycie", "Memory: usage");
-    public static string SysMonMemoryDetail => T("Pamięć: szczegóły", "Memory: detail");
-    public static string SysMonSwap => T("Pamięć: plik wymiany", "Memory: swap");
-    public static string SysMonReceived => T("Sieć: odbieranie", "Network: receiving");
-    public static string SysMonSent => T("Sieć: wysyłanie", "Network: sending");
-    public static string SysMonDisk(string name) => T($"Dysk {name}", $"Disk {name}");
-    public static string SysMonVolume(string name) => T($"Wolumen {name}", $"Volume {name}");
-    public static string SysCpuUserSystem(long user, long system) => T($"użytkownik {user} %, system {system} %", $"user {user} %, system {system} %");
-    public static string SysLoadAverage(string a, string b, string c) => T($"{a} (1 min), {b} (5 min), {c} (15 min)", $"{a} (1 min), {b} (5 min), {c} (15 min)");
-    public static string SysValueOfTotal(string used, string total) => T($"{used} z {total}", $"{used} of {total}");
-    public static string SysActivityWithUsage(string usage, string read, string write) => T($"{usage}, odczyt {read}, zapis {write}", $"{usage}, {read} read, {write} written");
-    public static string SysActivity(string read, string write) => T($"odczyt {read}, zapis {write}", $"{read} read, {write} written");
-    public static string SysSummaryResources(string cpu, string memory) => T($"Procesor {cpu}, pamięć {memory}", $"Processor {cpu}, memory {memory}");
+    public static string SysMonCpu => L("SysMonCpu");
+    public static string SysMonCpuDetail => L("SysMonCpuDetail");
+    public static string SysMonLoad => L("SysMonLoad");
+    public static string SysMonMemory => L("SysMonMemory");
+    public static string SysMonMemoryDetail => L("SysMonMemoryDetail");
+    public static string SysMonSwap => L("SysMonSwap");
+    public static string SysMonReceived => L("SysMonReceived");
+    public static string SysMonSent => L("SysMonSent");
+    public static string SysMonDisk(string name) => L("SysMonDisk", ("name", name));
+    public static string SysMonVolume(string name) => L("SysMonVolume", ("name", name));
+    public static string SysCpuUserSystem(long user, long system) => L("SysCpuUserSystem", ("user", user), ("system", system));
+    public static string SysLoadAverage(string a, string b, string c) => L("SysLoadAverage", ("load1", a), ("load5", b), ("load15", c));
+    public static string SysValueOfTotal(string used, string total) => L("SysValueOfTotal", ("used", used), ("total", total));
+    public static string SysActivityWithUsage(string usage, string read, string write) => L("SysActivityWithUsage", ("usage", usage), ("read", read), ("write", write));
+    public static string SysActivity(string read, string write) => L("SysActivity", ("read", read), ("write", write));
+    public static string SysSummaryResources(string cpu, string memory) => L("SysSummaryResources", ("cpu", cpu), ("memory", memory));
 
     // Tasks
-    public static string SysNoTerminate => T("Lista tylko do podglądu: DSM nie pozwala kończyć procesów ani usług.",
-        "Read-only list: DSM offers no way to end processes or services.");
-    public static string SysUnnamedProcess => T("Proces bez nazwy", "Unnamed process");
-    public static string SysSummaryServices(int n) => T($"Usługi: {n}.", $"Services: {n}.");
-    public static string SysSummaryProcesses(int shown, int total) => T($"Procesy: {shown} najbardziej obciążających z {total}. Ponad 100 % oznacza więcej niż jeden rdzeń.",
-        $"Processes: the {shown} busiest of {total}. Above 100 % means more than one core.");
+    public static string SysNoTerminate => L("SysNoTerminate");
+    public static string SysUnnamedProcess => L("SysUnnamedProcess");
+    public static string SysSummaryServices(int n) => L("SysSummaryServices", ("n", n));
+    public static string SysSummaryProcesses(int shown, int total) => L("SysSummaryProcesses", ("shown", shown), ("total", total));
 
     // Connections
-    public static string SysUnknownAccount => T("Nieznane konto", "Unknown account");
-    public static string SysUnknownProtocol => T("Nieznany protokół", "Unknown protocol");
-    public static string SysUnknownAddress => T("nieznany adres", "unknown address");
-    public static string SysUnknownService => T("Nieznana usługa", "Unknown service");
-    public static string SysSummaryConnections(int n) => T($"Otwarte połączenia: {n}.", $"Open connections: {n}.");
+    public static string SysUnknownAccount => L("SysUnknownAccount");
+    public static string SysUnknownProtocol => L("SysUnknownProtocol");
+    public static string SysUnknownAddress => L("SysUnknownAddress");
+    public static string SysUnknownService => L("SysUnknownService");
+    public static string SysSummaryConnections(int n) => L("SysSummaryConnections", ("n", n));
     public static string SysConnectionDetail(string who, string type, string from, string client, bool kickable) =>
-        T($"Konto: {who}. Protokół: {type}. Adres: {from}. Klient: {client}. {(kickable ? "Sesję można rozłączyć." : "Tej sesji nie można rozłączyć.")}",
-            $"Account: {who}. Protocol: {type}. Address: {from}. Client: {client}. {(kickable ? "This session can be disconnected." : "This session cannot be disconnected.")}");
-    public static string SysDisconnect => T("&Rozłącz sesję…", "&Disconnect session…");
+        kickable
+            ? L("SysConnectionDetail.1", ("who", who), ("type", type), ("from", from), ("client", client))
+            : L("SysConnectionDetail.2", ("who", who), ("type", type), ("from", from), ("client", client));
+    public static string SysDisconnect => L("SysDisconnect");
     public static string SysDisconnectName => NameOf(SysDisconnect);
-    public static string SysNothingKickable => T("NAS nie pozwala rozłączyć zaznaczonych sesji.", "The NAS does not allow the selected sessions to be disconnected.");
-    public static string SysDisconnectTitle(int n) => n == 1 ? T("Rozłączyć tę sesję?", "Disconnect this session?") : T($"Rozłączyć te sesje ({n})?", $"Disconnect these {n} sessions?");
+    public static string SysNothingKickable => L("SysNothingKickable");
+    public static string SysDisconnectTitle(int n) => n == 1 ? L("SysDisconnectTitle.1") : L("SysDisconnectTitle.2", ("n", n));
     public static string SysDisconnectConfirm(int n, IReadOnlyList<string> accounts, string from, bool own)
     {
         var text = n == 1
-            ? T($"Sesja użytkownika {accounts[0]} z adresu {from} zostanie zamknięta razem z trwającym transferem.",
-                $"The session of {accounts[0]} from {from} will be closed together with any transfer in progress.")
-            : T($"Te sesje zostaną zamknięte razem z trwającymi transferami. Konta: {string.Join(", ", accounts)}.",
-                $"These sessions will be closed together with any transfer in progress. Accounts: {string.Join(", ", accounts)}.");
-        return own ? text + " " + T("Może to być sesja tego programu; wtedy stracisz połączenie z NAS-em.", "It may be this program's own session; you would then lose the connection to the NAS.") : text;
+            ? L("SysDisconnectConfirm.1", ("account", accounts[0]), ("from", from))
+            : L("SysDisconnectConfirm.2", ("accounts", string.Join(", ", accounts)));
+        return own ? text + " " + L("SysDisconnectConfirm.3") : text;
     }
 
-    public static string SysDisconnected(int n) => T($"Rozłączono sesje: {n}.", $"Sessions disconnected: {n}.");
+    public static string SysDisconnected(int n) => L("SysDisconnected", ("n", n));
 
     // Open files
-    public static string SysOpenFilesNote => T("Kreska w kolumnie konta lub hosta oznacza usługę samego NAS-a. Lista tylko do odczytu.",
-        "A dash in the account or host column means a service of the NAS itself. Read-only list.");
-    public static string SysSummaryOpenFiles(int n) => T($"Otwarte pliki: {n}.", $"Open files: {n}.");
-    public static string SysSummaryOpenFilesTruncated(int shown, int total) => T($"Pokazano {shown} z {total} otwartych plików.", $"{shown} of {total} open files shown.");
+    public static string SysOpenFilesNote => L("SysOpenFilesNote");
+    public static string SysSummaryOpenFiles(int n) => L("SysSummaryOpenFiles", ("n", n));
+    public static string SysSummaryOpenFilesTruncated(int shown, int total) => L("SysSummaryOpenFilesTruncated", ("shown", shown), ("total", total));
 
     // Storage
-    public static string SysPoolName(int n) => T($"Pula pamięci {n}", $"Storage pool {n}");
-    public static string SysVolumeName(int n) => T($"Wolumen {n}", $"Volume {n}");
-    public static string SysRaidBasic => T("Podstawowy", "Basic");
-    public static string SysUsedOfTotal(string used, string total) => T($"{used} z {total}", $"{used} used of {total}");
-    public static string SysBadSectors(long n) => T($"Nieodwracalnie uszkodzone sektory: {n}", $"{n} uncorrectable sectors");
-    public static string SysStatusNormal => T("Prawidłowy", "Normal");
-    public static string SysStatusDegraded => T("Obniżona wydajność", "Degraded");
-    public static string SysStatusRebuilding => T("Odbudowa", "Rebuilding");
-    public static string SysStatusExpanding => T("Rozszerzanie", "Expanding");
-    public static string SysStatusCritical => T("Krytyczny", "Critical");
-    public static string SysStatusAttention => T("Wymaga uwagi", "Attention");
-    public static string SysSummaryPools(int n) => T($"Pule pamięci: {n}.", $"Storage pools: {n}.");
-    public static string SysSummaryVolumes(int n) => T($"Wolumeny: {n}.", $"Volumes: {n}.");
-    public static string SysSummaryDisks(int n) => T($"Dyski: {n}.", $"Disks: {n}.");
+    public static string SysPoolName(int n) => L("SysPoolName", ("n", n));
+    public static string SysVolumeName(int n) => L("SysVolumeName", ("n", n));
+    public static string SysRaidBasic => L("SysRaidBasic");
+    public static string SysUsedOfTotal(string used, string total) => L("SysUsedOfTotal", ("used", used), ("total", total));
+    public static string SysBadSectors(long n) => L("SysBadSectors", ("n", n));
+    public static string SysStatusNormal => L("SysStatusNormal");
+    public static string SysStatusDegraded => L("SysStatusDegraded");
+    public static string SysStatusRebuilding => L("SysStatusRebuilding");
+    public static string SysStatusExpanding => L("SysStatusExpanding");
+    public static string SysStatusCritical => L("SysStatusCritical");
+    public static string SysStatusAttention => L("SysStatusAttention");
+    public static string SysSummaryPools(int n) => L("SysSummaryPools", ("n", n));
+    public static string SysSummaryVolumes(int n) => L("SysSummaryVolumes", ("n", n));
+    public static string SysSummaryDisks(int n) => L("SysSummaryDisks", ("n", n));
     public static string SysDiskDetail(string name, string status, string smart, string temperature, long bad) =>
-        T($"Dysk: {name}. Stan: {status}. Status SMART: {smart}. Temperatura: {temperature}. Nieodwracalnie uszkodzone sektory: {bad}.",
-            $"Disk: {name}. Status: {status}. SMART status: {smart}. Temperature: {temperature}. Uncorrectable sectors: {bad}.");
+        L("SysDiskDetail", ("name", name), ("status", status), ("smart", smart), ("temperature", temperature), ("bad", bad));
 
     // External devices
-    public static string SysEject => T("&Wysuń urządzenie", "&Eject device");
-    public static string SysEjected(string name) => T($"Wysunięto {name}. Możesz je odłączyć.", $"{name} ejected. You can unplug it.");
-    public static string SysNoDevices => T("Brak urządzeń zewnętrznych.", "No external devices.");
-    public static string SysSummaryDevices(int n) => T($"Urządzenia zewnętrzne: {n}.", $"External devices: {n}.");
-    public static string SysDeviceReady => T("Gotowe", "Ready");
-    public static string SysDeviceFormatting => T("Formatowanie", "Formatting");
-    public static string SysDeviceUnknown => T("Nieznany stan", "Unknown status");
-    public static string SysDeviceOther(string status) => T($"Stan DSM: {status}", $"DSM status: {status}");
-    public static string SysNoPartitions(string name) => T($"Urządzenie {name} nie ma czytelnej partycji.", $"{name} has no readable partition.");
-    public static string SysPartitionsOf(string name) => T($"Partycje urządzenia {name}:", $"Partitions of {name}:");
+    public static string SysEject => L("SysEject");
+    public static string SysEjected(string name) => L("SysEjected", ("name", name));
+    public static string SysNoDevices => L("SysNoDevices");
+    public static string SysSummaryDevices(int n) => L("SysSummaryDevices", ("n", n));
+    public static string SysDeviceReady => L("SysDeviceReady");
+    public static string SysDeviceFormatting => L("SysDeviceFormatting");
+    public static string SysDeviceUnknown => L("SysDeviceUnknown");
+    public static string SysDeviceOther(string status) => L("SysDeviceOther", ("status", status));
+    public static string SysNoPartitions(string name) => L("SysNoPartitions", ("name", name));
+    public static string SysPartitionsOf(string name) => L("SysPartitionsOf", ("name", name));
     public static string SysPartitionLine(string name, string share, string fs, string used, string total) =>
-        T($"{name}: folder udostępniony {share}, system plików {fs}, użyto {used} z {total}", $"{name}: shared folder {share}, file system {fs}, {used} used of {total}");
+        L("SysPartitionLine", ("name", name), ("share", share), ("fileSystem", fs), ("used", used), ("total", total));
 }
