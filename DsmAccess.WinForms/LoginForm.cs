@@ -253,6 +253,13 @@ internal sealed class LoginForm : Form
                 DialogUi.Announce(_status, notice);
             }
 
+            // A new version found at program start is offered here once nothing else is going on; installing it closes the program.
+            AppUpdates.OfferWhenIdle(this, () => !_busy, () =>
+            {
+                DialogResult = DialogResult.Cancel;
+                Close();
+            });
+
             if (_autoResume && lastProfile is { } id && SelectedProfile?.Id == id && _hasStoredSession)
             {
                 await ResumeSelectedAsync();

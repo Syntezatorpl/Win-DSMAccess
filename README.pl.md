@@ -89,6 +89,24 @@ albo „Usuń profil”.
 Ani program, ani instalator nie są podpisane cyfrowo. Przy pierwszym uruchomieniu filtr SmartScreen może ostrzec przed ich
 uruchomieniem.
 
+## Aktualizacje
+
+Po uruchomieniu program pyta GitHub, czy na stronie Releases jest nowsze wydanie. Jeśli tak, nad oknem logowania, albo nad listą modułów,
+gdy wznowiono zachowaną sesję, otwiera się okno, gdy tylko nic innego się w nim nie dzieje. Okno podaje nową wersję i sposób instalacji, a
+w polu tekstowym, które można czytać wiersz po wierszu, zmiany wszystkich wersji nowszych od twojej, z pliku CHANGELOG.md (po angielsku).
+Enter i Esc zamykają okno bez instalowania („Nie teraz”); aktualizację rozpoczyna przycisk „Pobierz i zainstaluj”. Polecenie Pomoc,
+Sprawdź aktualizacje na liście modułów sprawdza w każdej chwili i mówi też, że masz najnowszą wersję.
+
+„Pobierz i zainstaluj” pobiera plik wydania i porównuje jego rozmiar i sumę SHA-256 z wartościami, które podaje GitHub. Potem program
+zamyka się jak po poleceniu Zakończ (najpierw pyta, jeśli trwają operacje), a małe okno „DSM Access – instalowanie aktualizacji” mówi, co
+się dzieje. Kopię zainstalowaną instalatorem aktualizuje nowy instalator, bez okien i pytań; kopia z pliku ZIP dostaje w swoim folderze
+pliki z nowego pliku ZIP, a inne pliki, na przykład folder `Languages`, zostają. Następnie program uruchamia się ponownie, a okno
+logowania mówi, czy instalacja się udała. Jeśli się nie udała, zostaje poprzednia wersja, a komunikat mówi dlaczego.
+
+W oknie ustawień programu (Ctrl+przecinek na liście modułów) można wyłączyć „Sprawdzaj aktualizacje po uruchomieniu programu” i wybrać
+kanał aktualizacji: „Stabilny” proponuje tylko wydania; „Beta (wersje testowe)” proponuje także wersje oznaczone na GitHubie jako
+przedpremierowe, które pojawiają się przed wydaniem i mogą zawierać błędy. Żaden kanał nie proponuje wersji starszej niż twoja.
+
 ## Pierwsze uruchomienie
 
 1. Wpisz adres NAS-a. Przykłady: nas.local albo 192.168.1.10 (przyjmowany jest HTTPS na porcie 5001), https://nas.example.com (port 443),
@@ -163,9 +181,13 @@ a nagłówek kolumny mówi, jak lista jest posortowana.
 - Zaakceptowany certyfikat jest przypisany do adresu i portu NAS-a. Usuwa się go razem z ostatnim zapisanym profilem, który używa tego
   adresu; odnowiony certyfikat ma nowy odcisk i jest sprawdzany od nowa. Certyfikat zaakceptowany bez zapisania profilu zostaje
   w Menedżerze poświadczeń; można go tam usunąć.
-- Ustawienia programu (obecnie język interfejsu) są w pliku %APPDATA%\DSMAccess\settings.json.
-- Program nie zbiera żadnych danych telemetrycznych, nie wyświetla reklam i nie sprawdza aktualizacji. Łączy się tylko z twoim NAS-em, a
-  przy identyfikatorach QuickConnect także z serwerami QuickConnect firmy Synology.
+- Ustawienia programu (język interfejsu, sprawdzanie aktualizacji po uruchomieniu i kanał aktualizacji) są w pliku
+  %APPDATA%\DSMAccess\settings.json.
+- Aktualizacja jest pobierana do folderu `DSMAccess-update-<numer>` w %TEMP%, który po instalacji jest usuwany. Jeśli instalator zawiedzie,
+  jego dziennik zostaje w %TEMP% jako `DSMAccess-setup-<wersja>-<data>.log`, a komunikat go wskazuje.
+- Program nie zbiera żadnych danych telemetrycznych i nie wyświetla reklam. Łączy się tylko z twoim NAS-em, przy identyfikatorach
+  QuickConnect także z serwerami QuickConnect firmy Synology, a w sprawie aktualizacji z GitHubem (zobacz „Aktualizacje”). Sprawdzanie
+  aktualizacji wysyła tylko nazwę i wersję programu.
 
 ## Język
 
@@ -181,8 +203,9 @@ umieścić jego plik w folderze `Languages` obok dsm-access.exe. Jak przygotowa�
 
 - Tylko Windows x64. Nie ma wersji ARM64.
 - Program i instalator nie są podpisane cyfrowo, więc SmartScreen ostrzega przy pierwszym uruchomieniu.
-- Program nie aktualizuje się sam; nowe wersje są na stronie Releases, a zmiany w nich opisuje plik [CHANGELOG.md](CHANGELOG.md)
-  (po angielsku).
+- Wersja 1.0.0 nie sprawdza aktualizacji; z niej następną wersję trzeba raz zainstalować ręcznie. Pobrana aktualizacja jest porównywana
+  z sumą SHA-256, którą GitHub podaje dla pliku: to dowodzi, że dotarła cała z wydania, ale nie tego, kto ją zbudował, bo pliki nie są
+  podpisane.
 - Program był testowany z DSM 7.4. Inne wersje DSM 7 powinny działać, ale nie były testowane. Aktualizacji DSM online nie sprawdzono na
   prawdziwym NAS-ie z oczekującą aktualizacją.
 - Procesy i usługi w module System i pamięć masowa są tylko do podglądu, bo API DSM nie pozwala ich kończyć.

@@ -34,8 +34,13 @@ Nazwy okien, pól i przycisków są podane tak, jak w polskim interfejsie.
 - Pole „Stan sesji” pod listą podaje NAS, konto, adres, to, czy połączenie jest szyfrowane, liczbę trwających operacji, nowe wpisy
   w historii zdarzeń, a w czasie śledzenia aktualizacji DSM także jej stan.
 - Zamknięcie okna modułu nie zatrzymuje jego operacji. Jeśli jakieś trwają, program podaje ich liczbę i przypomina o Ctrl+Shift+T.
-- „Ustawienia programu” (Ctrl+przecinek) to ustawienia samego programu. Ustawienia NAS-a, takie jak konta, foldery udostępnione, usługi
-  i aktualizacja DSM, są w Administracji NAS.
+- „Ustawienia programu” (Ctrl+przecinek) to ustawienia samego programu: język interfejsu, „Sprawdzaj aktualizacje po uruchomieniu
+  programu” i kanał aktualizacji (Stabilny albo Beta). Ustawienia NAS-a, takie jak konta, foldery udostępnione, usługi i aktualizacja DSM,
+  są w Administracji NAS.
+- Pomoc, Sprawdź aktualizacje szuka nowej wersji tego programu na GitHubie. Okno mówi, że masz najnowszą wersję, albo pokazuje nową
+  wersję i zmiany od twojej; „Pobierz i zainstaluj” pobiera ją, zamyka program jak polecenie Zakończ, instaluje ją i uruchamia program
+  ponownie. Enter i Esc zamykają okno bez instalowania („Nie teraz” albo „Zamknij”); w czasie pobierania Esc je anuluje. To samo okno
+  otwiera się samo po uruchomieniu programu, gdy jest nowa wersja, chyba że sprawdzanie po uruchomieniu jest wyłączone.
 - Jeśli przy zakończeniu, wylogowaniu albo zmianie profilu trwają operacje, program najpierw pyta, a odpowiedź Nie zachowuje sesję.
   Zakończenie sesji zatrzymuje pobieranie i wysyłanie: pliki lokalne zostają bez zmian, a wysyłany plik może nie dotrzeć. Kopiowanie,
   przenoszenie, usuwanie i archiwa trwają na NAS-ie, ale program przestaje je śledzić. Zatrzymuje się też śledzenie aktualizacji DSM;

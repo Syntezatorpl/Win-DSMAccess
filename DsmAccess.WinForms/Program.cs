@@ -6,10 +6,26 @@ namespace DsmAccess.WinForms;
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
         Strings.SetLanguage(AppSettings.UiLanguage);
+
+        // The copy of the program that installs a downloaded update, started from the update folder after this program has closed.
+        if (AppUpdates.IndexOf(args, AppUpdates.ApplyArgument) >= 0)
+        {
+            UpdateRunner.Run(args);
+            return;
+        }
+
+        Run(args);
+
+        // An update the user chose to install is installed now that every window has closed and the session has ended.
+        AppUpdates.LaunchPending();
+    }
+
+    private static void Run(string[] args)
+    {
         // Windows Credential Manager, unless a test that starts the real program asked for an in-memory store.
         CredentialStore store;
         try
@@ -22,9 +38,18 @@ internal static class Program
             return;
         }
 
+        // After an update the program was started by the copy that installed it; the sign-in window says how it went. In that run
+        // nothing is offered at start: an offer would interrupt the screen reader reading the result, and after a failed installation it
+        // would offer the same version again at once. Help > Check for updates still works.
+        string? notice = AppUpdates.FinishedNotice(args);
+        AppUpdates.CleanUpLeftovers();
+        if (AppUpdates.IndexOf(args, AppUpdates.FinishedArgument) < 0)
+        {
+            AppUpdates.BeginStartupCheck();
+        }
+
         // The stored session of the last profile is resumed only at program start, not after "Zmień profil" or "Wyloguj".
         var autoResume = true;
-        string? notice = null;
         while (true)
         {
             AppSession? session;

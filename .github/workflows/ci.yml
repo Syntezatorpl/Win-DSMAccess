@@ -4,14 +4,14 @@ name: CI
 # The commands are the ones in BUILD.md, "Build and test".
 on:
   push:
-    branches: [main]
+    branches: [main, beta]
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A newer push to a pull request replaces the run in progress; runs on main are never canceled.
+# A newer push to a pull request replaces the run in progress; runs on main and beta are never canceled.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -139,6 +139,8 @@ jobs:
           $app = Join-Path $env:LOCALAPPDATA 'Programs\DSM Access'
           $env:DOTNET_DISABLE_GUI_ERRORS = '1'
           $env:DSMACCESS_SECRET_STORE = 'memory'
+          # The started program does not ask GitHub for a newer version.
+          $env:DSMACCESS_UPDATE_SOURCE = 'off'
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'appdata'
           $program = Start-Process -FilePath (Join-Path $app 'dsm-access.exe') -PassThru
           Start-Sleep -Seconds 15
