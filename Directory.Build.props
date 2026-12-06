@@ -17,7 +17,7 @@
   <PropertyGroup>
     <!-- Product information in the assembly attributes and in the file properties of dsm-access.exe. Nothing in the
          program reads them: the settings folder and the Credential Manager names are fixed strings. -->
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>DSM Access for Windows</Product>
     <Authors>Syntezatorpl</Authors>
     <Company>Syntezatorpl</Company>

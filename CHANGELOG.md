@@ -2,7 +2,7 @@
 
 This file lists the changes in each released version of DSM Access for Windows, newest first.
 
-## Unreleased
+## 1.1.0 (2026-12-07)
 
 - An installer, `Win-DSMAccess_<version>_x64_setup.exe`, next to the ZIP file. It installs the program for the current Windows user,
   into %LOCALAPPDATA%\Programs\DSM Access, without administrator rights, with a Start menu shortcut, an optional desktop shortcut and
