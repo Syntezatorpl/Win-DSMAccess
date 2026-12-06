@@ -65,6 +65,8 @@ neither.
 - the session's operations (`OperationRegistry`) and the history of its events (`NoticeHistory`);
 - a running DSM update (`DsmUpgradeTracking`) and the Hyper Backup runs seen in this session;
 - the section each multi-section window showed last (`NavigationMemory`);
+- the NAS files opened in programs of this computer (`OpenedFileTracker`, looked at every two seconds by `OpenedFilesUi`), whose copies
+  are deleted or, with changes the NAS may lack, kept when the session ends;
 - the reaction to the end of the session (`SessionExpiryCoordinator`).
 
 Windows receive the session and use it; they do not own any of this. Closing a window therefore does not cancel the session's
@@ -96,10 +98,12 @@ Each folder of DsmAccess.Core and the windows that use it:
   `CertificatePromptForm`, shown by the sign-in window before sign-in and by `SessionTrustPrompt` during the session.
 - `SystemStorage`: `SystemService` (NAS information, resource monitor, services, processes, connections, open files, storage pools,
   volumes, disks, USB and eSATA devices). Window: `SystemStorageForm`, one window with a Section box.
-- `FileStation`: `FileStationService`, the folder view state (`FileBrowser.cs`), upload planning (`UploadPlan`, `UploadSource.cs`) and the
-  File Station operations (`FileStationOperations.cs`: download, upload, copy, move, delete, compress, extract). Windows:
-  `FileStationForm`, `PropertiesForm`, `SearchForm`, `FavoritesForm`, `SharingLinksForm`, `ExtractOptionsForm`, `ConflictPolicyForm`
-  and `BackgroundTasksForm`.
+- `FileStation`: `FileStationService`, the folder view state (`FileBrowser.cs`), upload planning (`UploadPlan`, `UploadSource.cs`), the
+  File Station operations (`FileStationOperations.cs`: download, upload, saving an opened file, copy, move, delete, compress, extract) and
+  the files opened in programs of this computer (`OpenedFiles.cs`: `LocalCopyStore` for the copies under %TEMP%\DSMAccess\Opened,
+  `OpenedFileTracker` for saving their changes back with a version check). Windows: `FileStationForm`, `PropertiesForm`, `SearchForm`,
+  `FavoritesForm`, `SharingLinksForm`, `ExtractOptionsForm`, `ConflictPolicyForm`, `BackgroundTasksForm` and `OpenedFilesForm`;
+  `FileLauncher` hands a copy to the program Windows associates with its type.
 - `DownloadStation`: `DownloadStationService`. Window: `DownloadStationForm`.
 - `Administration`: `AdministrationService` (accounts, groups, shared folders and permissions, file services, logs, IP blocking),
   multi-step writes (`AdminWrites.cs`) and the DSM update (`DsmUpgrade.cs`, `DsmUpgradeTracking.cs`). Window: `AdministrationForm`, one
@@ -286,8 +290,8 @@ the program says so instead of sending the command again.
 
 ### The operation registry
 
-`OperationRegistry` is the list of the session's long operations: File Station downloads, uploads, copy, move, delete, compress and
-extract. `OperationsForm` (Ctrl+Shift+T) shows it together with the session's event history.
+`OperationRegistry` is the list of the session's long operations: File Station downloads, uploads, saves of opened files, copy, move,
+delete, compress and extract. `OperationsForm` (Ctrl+Shift+T) shows it together with the session's event history.
 
 - An operation belongs to the session, not to the window that started it. Closing its preview or its module window neither cancels nor
   forgets it.

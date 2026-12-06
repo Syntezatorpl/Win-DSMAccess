@@ -94,12 +94,13 @@ These five windows share one layout: a search box, the list, the Selection box, 
 
 ## Files (File Station)
 
-The menu bar has the Actions, Navigate and Tools menus. The context menu of the list (Shift+F10) offers "Open or download" and the
-commands for the selected items.
+The menu bar has the Actions, Navigate and Tools menus. The context menu of the list (Shift+F10) offers Open and the commands for the
+selected items, Download among them.
 
 Moving around:
 
-- Enter: Open or download. Opens a folder or downloads a file; several selected items are downloaded as one ZIP file.
+- Enter: Open. Opens a folder, or opens a file in the program Windows uses for its type. Changes saved in that program are uploaded to
+  the NAS.
 - Backspace: Parent folder.
 - F5: Refresh.
 - Alt+Page Up and Alt+Page Down: Previous page and Next page of a long folder.
@@ -112,6 +113,7 @@ Selecting:
 
 Changing:
 
+- Ctrl+S: Download. Saves the selected items on this computer; several items or a folder are downloaded as one ZIP file.
 - F2: Rename.
 - Delete: Delete. The program asks first.
 - F2 and Delete work only when the focus is in the list.
@@ -128,6 +130,7 @@ Tools:
 - Ctrl+F: Search, in the current folder.
 - Ctrl+D: Add current folder to favorites. Ctrl+Shift+D: Remove current folder from favorites.
 - Ctrl+B: Favorites.
+- Ctrl+E: Files opened from the NAS.
 - Ctrl+L: Create sharing link. Ctrl+Shift+L: Sharing links.
 - Ctrl+T: Background tasks, the File Station tasks running on the NAS.
 - Ctrl+Shift+T: Program operations.
@@ -138,6 +141,7 @@ In the windows opened from Files:
 - Favorites: Enter is "Go to", and Delete is "Remove from favorites".
 - Sharing links: Delete deletes the selected links.
 - Choose a folder on the NAS: Enter opens the selected folder.
+- Files opened from the NAS: Enter is "Open again", and Delete is "Remove from list".
 
 ## System and storage
 

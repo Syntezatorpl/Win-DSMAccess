@@ -291,6 +291,15 @@ internal sealed class MainHubForm : Form
             return;
         }
 
+        // Copies of opened NAS files with changes the NAS may lack are not saved after the end; No keeps the session (and the saving).
+        if (_session.OpenedFiles.Unsaved() is { Count: > 0 } unsaved
+            && !ConfirmDialog.YesNo(this, Strings.OpenedExitTitle, Strings.OpenedExitQuestion(unsaved, _session.OpenedFiles.Store.Root)))
+        {
+            e.Cancel = true;
+            _session.EndReason = SessionEndReason.Exit;
+            return;
+        }
+
         if (!_session.OperationsUi.ConfirmEndSession(this))
         {
             e.Cancel = true;

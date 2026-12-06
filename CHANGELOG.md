@@ -18,6 +18,13 @@ This file lists the changes in each released version of DSM Access for Windows, 
   succeeded. Enter and Esc in the update window never start a download.
 - Program settings: "Check for updates when the program starts" (on by default) and the update channel, Stable or Beta (test versions
   released as pre-releases).
+- Files: Open and Download are now two commands. Open (Enter) opens a file in the program Windows uses for its type, from a copy in
+  %TEMP%\DSMAccess\Opened, and the changes saved in that program are uploaded back to the NAS. Download (Ctrl+S) saves the selected
+  items on this computer, as before.
+- A save never overwrites a file that changed on the NAS after it was opened; the new window "Files opened from the NAS" (Ctrl+E)
+  shows such conflicts and lets you replace the file on purpose. A file the account may not change opens read-only, and a file that can
+  run code asks first.
+- Ending the session with changes that may not have reached the NAS asks first, and those copies are kept.
 
 ## 1.0.0 (2026-12-04)
 

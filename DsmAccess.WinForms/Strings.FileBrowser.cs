@@ -36,6 +36,8 @@ internal static partial class Strings
         "move" => L("OperationName.move"),
         "upload" => L("OperationName.upload"),
         "download" => L("OperationName.download"),
+        "open" => L("OperationName.open"),
+        "save" => L("OperationName.save"),
         "archive" => L("OperationName.archive"),
         "favorite" => L("OperationName.favorite"),
         _ => L("OperationName.Other"),

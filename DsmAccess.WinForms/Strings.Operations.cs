@@ -23,6 +23,7 @@ internal static partial class Strings
         OperationKind.Move => L("OpKind.Move"),
         OperationKind.Delete => L("OpKind.Delete"),
         OperationKind.Compress => L("OpKind.Compress"),
+        OperationKind.Save => L("OpKind.Save"),
         _ => L("OpKind.Other"),
     };
 
@@ -62,6 +63,7 @@ internal static partial class Strings
             OperationKind.Move => L("OpPhrase.Move", ("first", first), ("more", more), ("destination", t.Destination)),
             OperationKind.Delete => L("OpPhrase.Delete", ("first", first), ("more", more)),
             OperationKind.Compress => L("OpPhrase.Compress", ("first", first), ("more", more), ("destination", t.Destination)),
+            OperationKind.Save => L("OpPhrase.Save", ("first", first)),
             _ => L("OpPhrase.Other", ("first", first), ("destination", t.Destination)),
         };
     }
@@ -74,7 +76,7 @@ internal static partial class Strings
     {
         var first = t.Sources.Count > 0 ? t.Sources[0] : string.Empty;
         var more = t.Sources.Count > 1 ? L("OpTargetCell.1", ("more", t.Sources.Count - 1)) : string.Empty;
-        return t.Kind == OperationKind.Delete || string.IsNullOrEmpty(t.Destination)
+        return t.Kind is OperationKind.Delete or OperationKind.Save || string.IsNullOrEmpty(t.Destination)
             ? first + more
             : L("OpTargetCell.2", ("first", first), ("more", more), ("destination", t.Destination));
     }
@@ -115,7 +117,7 @@ internal static partial class Strings
             case OperationState.Queued:
                 return L("OpProgress.2");
             case OperationState.CancelRequested:
-                return s.Target.ChangesNas && s.Target.Kind != OperationKind.Upload
+                return s.Target.ChangesNas && s.Target.Kind is not (OperationKind.Upload or OperationKind.Save)
                     ? L("OpProgress.3")
                     : L("OpProgress.4");
         }
@@ -174,6 +176,7 @@ internal static partial class Strings
         {
             OperationKind.Download => DownloadOutcome(s),
             OperationKind.Upload => UploadOutcome(s),
+            OperationKind.Save => SaveOutcome(s),
             _ => TaskOutcome(s),
         };
         if (s.State == OperationState.Succeeded && s.CancelWasRequested)
@@ -253,6 +256,47 @@ internal static partial class Strings
                         + SkippedText(s);
         }
     }
+
+    /// <summary>
+    /// A local copy saved over its NAS file. A refused save says that nothing was sent and that the changes are still in the copy; a version
+    /// conflict says where the user decides.
+    /// </summary>
+    private static string SaveOutcome(OperationSnapshot s)
+    {
+        var file = s.Target.Sources.Count > 0 ? s.Target.Sources[0] : string.Empty;
+        var kept = L("SaveOutcome.Kept");
+        var notCompleted = L("SaveOutcome.NotCompleted");
+        switch (s.State)
+        {
+            case OperationState.Succeeded:
+                return L("SaveOutcome.1", ("file", file));
+            case OperationState.Failed when s.Error is NasFileChangedException:
+                return L("SaveOutcome.2", ("file", file)) + kept + " " + ChooseInOpenedFiles;
+            case OperationState.Failed when s.Reason == OperationReason.NotStarted:
+                return L("SaveOutcome.3", ("file", file)) + Why(s.Error) + kept;
+            case OperationState.Failed:
+                return L("SaveOutcome.4", ("file", file)) + Why(s.Error)
+                    + (s.Items.Any(i => i.Outcome == OperationItemOutcome.Interrupted) ? notCompleted : string.Empty) + kept;
+            case OperationState.CancelledConfirmed when !s.Sent:
+                return L("SaveOutcome.5", ("file", file)) + kept;
+            case OperationState.CancelledConfirmed:
+                return (s.Reason == OperationReason.SessionEnded
+                        ? L("SaveOutcome.6", ("file", file))
+                        : L("SaveOutcome.7", ("file", file)))
+                    + notCompleted + kept;
+            default:
+                var unknown = s.Items.FirstOrDefault(i => i.Outcome == OperationItemOutcome.Unknown);
+                return (unknown is not null && Redirected(unknown.Error ?? s.Error)
+                        ? L("SaveOutcome.8", ("file", file))
+                        : L("SaveOutcome.9", ("file", file)))
+                    + Why(unknown?.Error ?? s.Error)
+                    + L("SaveOutcome.NotSentAgain")
+                    + kept + " " + ChooseInOpenedFiles;
+        }
+    }
+
+    /// <summary>Where the user decides about a copy that is not saved by itself.</summary>
+    private static string ChooseInOpenedFiles => L("ChooseInOpenedFiles");
 
     /// <summary>The items not sent because of their local source, each with its reason.</summary>
     private static string SkippedText(OperationSnapshot s)
@@ -428,7 +472,7 @@ internal static partial class Strings
                 lines.Add(L("OpDetails.11", ("more", s.Items.Count - 50)));
             }
         }
-        else if (!s.ItemsReported && s.Target.Kind is not (OperationKind.Download or OperationKind.Upload))
+        else if (!s.ItemsReported && s.Target.Kind is not (OperationKind.Download or OperationKind.Upload or OperationKind.Save))
         {
             lines.Add(L("OpDetails.12"));
         }
