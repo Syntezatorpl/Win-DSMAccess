@@ -440,6 +440,7 @@ public sealed class TrackedOperation
                 ProgressAt = _progressAt ?? _snapshot.ProgressAt,
                 EndedAt = _registry.Time.GetUtcNow(),
                 Checking = false,
+                Removal = result.Removal ?? _snapshot.Removal,
             };
             final = _snapshot;
             _cancel = null;

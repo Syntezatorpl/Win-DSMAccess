@@ -373,6 +373,71 @@ public sealed class FileBrowserTests
     }
 
     [Fact]
+    public async Task A_paste_into_the_folder_of_the_items_or_into_a_pasted_folder_is_refused_before_anything_is_asked_or_sent()
+    {
+        var (listing, navigator, mutations, commands) = Create();
+        Show(listing, navigator, "/src", Page("/src", 0, 2, "a", "dir1"));
+        var asked = 0;
+        Task<FileConflictPolicy?> Ask(FileActionContext _)
+        {
+            asked++;
+            return Task.FromResult<FileConflictPolicy?>(FileConflictPolicy.Skip);
+        }
+
+        var same = await commands.PasteAsync(["/src/a"], move: true, Ask);
+        Show(listing, navigator, "/src/dir1", Page("/src/dir1", 0, 0));
+        var into = await commands.PasteAsync(["/src/dir1"], move: false, Ask);
+
+        Assert.Equal(FileCommandStatus.SameFolder, same.Status);
+        Assert.Equal(FileCommandStatus.IntoItself, into.Status);
+        Assert.Equal(0, asked);
+        Assert.Empty(mutations.Calls);
+        Assert.False(commands.Gate.IsBusy);
+    }
+
+    [Fact]
+    public async Task Copy_to_and_move_to_send_the_frozen_selection_to_the_chosen_folder_or_nothing_when_cancelled()
+    {
+        var (listing, navigator, mutations, commands) = Create();
+        var view = Show(listing, navigator, "/src", Page("/src", 0, 2, "a", "dir1"));
+        Task<FileConflictPolicy?> Keep(FileActionContext _, string __) => Task.FromResult<FileConflictPolicy?>(FileConflictPolicy.Skip);
+
+        var cancelled = await commands.TransferToAsync(view.Items, move: false, _ => Task.FromResult<string?>(null), Keep);
+        var same = await commands.TransferToAsync(view.Items, move: true, _ => Task.FromResult<string?>("/src"), Keep);
+        var into = await commands.TransferToAsync(view.Items, move: true, _ => Task.FromResult<string?>("/src/dir1/x"), Keep);
+        var nothing = await commands.TransferToAsync([], move: true, _ => Task.FromResult<string?>("/dest"), Keep);
+        Assert.Equal(FileCommandStatus.Cancelled, cancelled.Status);
+        Assert.Equal(FileCommandStatus.SameFolder, same.Status);
+        Assert.Equal(FileCommandStatus.IntoItself, into.Status);
+        Assert.Equal(FileCommandStatus.NothingSelected, nothing.Status);
+        Assert.Empty(mutations.Calls);
+
+        string? shownFolder = null;
+        var callsBefore = listing.Calls.Count;
+        var moved = commands.TransferToAsync(
+            [view.Items[0]],
+            move: true,
+            context =>
+            {
+                shownFolder = context.Path; // the chooser starts where the items are
+                return Task.FromResult<string?>("/dest");
+            },
+            (_, destination) =>
+            {
+                Assert.Equal("/dest", destination); // the conflict check looks at the chosen folder, not the displayed one
+                return Task.FromResult<FileConflictPolicy?>(FileConflictPolicy.Overwrite);
+            });
+        var refresh = await WaitForCallAsync(listing, callsBefore);
+        refresh.Answer.SetResult(Page("/src", 0, 1, "dir1"));
+        var done = await moved;
+
+        Assert.Equal("/src", shownFolder);
+        Assert.Equal(FileCommandStatus.Done, done.Status);
+        Assert.Equal(["move /src/a -> /dest"], mutations.Calls);
+        Assert.Equal(("/src", 0), (refresh.Path, refresh.Offset)); // the source folder is still displayed: it is reloaded
+    }
+
+    [Fact]
     public async Task Rows_of_an_older_view_are_never_used_as_targets()
     {
         var (listing, navigator, mutations, commands) = Create();

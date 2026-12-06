@@ -114,12 +114,14 @@ Changing:
 
 - F2: Rename.
 - Delete: Delete. The program asks first.
-- F2 and Delete work only when the focus is in the list.
+- F2, Delete, Ctrl+C and Ctrl+X work only when the focus is in the list.
 - Ctrl+N: New folder.
 - Ctrl+O: Upload files. Ctrl+Shift+O: Upload folder.
-- Ctrl+V: Paste files from Windows. Uploads the files and folders copied in File Explorer into the current folder.
-- Ctrl+Shift+C: Copy on the NAS. Ctrl+Shift+X: Move on the NAS. Both only mark the selected items.
-- Ctrl+Shift+V: Paste on the NAS. Copies or moves the marked items into the current folder.
+- Ctrl+C: Copy. Ctrl+X: Cut. The selected items go on the Windows clipboard. Paste them into another folder of the NAS, or in File
+  Explorer.
+- Ctrl+V: Paste, into the current folder. Items copied or cut on the NAS are copied or moved on the NAS. Files copied or cut in File
+  Explorer are uploaded; after Cut they are moved.
+- Ctrl+Shift+C: Copy to. Ctrl+Shift+X: Move to. Both open "Choose a folder on the NAS", where you pick the folder or type its path.
 - Ctrl+Shift+Z: Create ZIP archive. Ctrl+Shift+E: Extract archive.
 
 Tools:
@@ -137,7 +139,8 @@ In the windows opened from Files:
 - Search results: Enter on a result is "Go to location".
 - Favorites: Enter is "Go to", and Delete is "Remove from favorites".
 - Sharing links: Delete deletes the selected links.
-- Choose a folder on the NAS: Enter opens the selected folder.
+- Choose a folder on the NAS: Enter in the list opens the selected folder. In "Folder path" you can type a path such as /data/photos:
+  Enter chooses that folder, and "Go to" only opens it.
 
 ## System and storage
 

@@ -26,6 +26,65 @@ internal sealed class AppSession : IDisposable
         OperationsUi = new OperationsUi(Operations, Notices);
         UpgradeTracking = new DsmUpgradeTracking(transport, target);
         UpgradeUi = new UpgradeTrackingUi(UpgradeTracking, Notices);
+        _ui = SynchronizationContext.Current;
+    }
+
+    private readonly SynchronizationContext? _ui;
+    private NasClipboard? _clipboard;
+
+    /// <summary>
+    /// The NAS items on the Windows clipboard (Copy and Cut in the Files window), shared by every Files window of the session and emptied
+    /// when the session ends. Created on the UI thread at first use.
+    /// </summary>
+    public NasClipboard Clipboard => _clipboard ??= new NasClipboard(new Core.FileStation.FileStationService(Transport), Operations, OnPasteDescriptionFailed);
+
+    /// <summary>
+    /// File Explorer asked for the list of the items, and it could not be made (the clipboard thread calls this). Explorer shows its own
+    /// error; the history keeps the reason, once per clipboard content.
+    /// </summary>
+    private void OnPasteDescriptionFailed(Core.FileStation.ClipboardExport export, Exception error)
+    {
+        if (error is ObjectDisposedException)
+        {
+            return;
+        }
+
+        var text = Strings.ClipPasteInWindowsFailed(FileStationForm.ErrorText(error));
+        void Report()
+        {
+            if (SessionUi.Ended || Operations.IsShuttingDown)
+            {
+                return;
+            }
+
+            var notice = Notices.Record(NoticeKind.Failure, text, Strings.HubEntryTitle(HubEntry.Files),
+                key: "clip:" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(export));
+            if (notice is null)
+            {
+                return; // reported for this content already
+            }
+
+            if (Form.ActiveForm is { IsDisposed: false } active)
+            {
+                Announcer.Say(active, NoticeKind.Failure, text);
+            }
+
+            CompletionSound.Play(NoticeKind.Failure);
+        }
+
+        try
+        {
+            if (_ui is null)
+            {
+                return;
+            }
+
+            _ui.Post(_ => Report(), null);
+        }
+        catch (InvalidOperationException)
+        {
+            // the UI is gone
+        }
     }
 
     public CredentialStore Store { get; }
@@ -116,6 +175,8 @@ internal sealed class AppSession : IDisposable
         // Certificate questions end first, so a request waiting for one is refused instead of keeping the end waiting,
         // and the logout that follows never shows a dialog.
         TrustPrompt?.End();
+        // NAS items cannot be pasted without the session: the clipboard is emptied if it still holds them, and a paste in Explorer stops.
+        _clipboard?.Dispose();
         OperationsUi.Dispose();
         UpgradeUi.Dispose();
         Task.Run(() => Task.WhenAll(Operations.ShutdownAsync(OperationShutdownGrace), UpgradeTracking.EndAsync(OperationShutdownGrace)))
@@ -137,6 +198,7 @@ internal sealed class AppSession : IDisposable
             Transport.TrustPolicy?.ReleasePrompt(prompt);
         }
 
+        _clipboard?.Dispose();
         OperationsUi.Dispose();
         UpgradeUi.Dispose();
         UpgradeTracking.Dispose();

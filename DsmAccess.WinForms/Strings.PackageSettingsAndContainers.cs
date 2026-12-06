@@ -54,11 +54,11 @@ internal static partial class Strings
 
     // ---------------------------------------------------------------- NAS folder picker
     public static string PickTitle => T("Wybierz folder na NAS-ie", "Choose a folder on the NAS");
-    public static string PickPathLabel => T("&Otwarty folder:", "&Open folder:");
+    public static string PickPathLabel => T("Ś&cieżka folderu:", "Folder &path:");
     public static string PickPathName => NameOf(PickPathLabel);
     public static string PickListLabel => T("&Foldery:", "&Folders:");
     public static string PickListName => NameOf(PickListLabel);
-    public static string PickListDescription => T("Enter otwiera folder; „Wybierz ten folder” wybiera otwarty folder.", "Enter opens a folder; \"Choose this folder\" picks the open one.");
+    public static string PickListDescription => T("Enter otwiera folder; przycisk wyboru wybiera otwarty folder.", "Enter opens a folder; the choose button picks the open one.");
     public static string PickRoot => T("(foldery udostępnione)", "(shared folders)");
     public static string PickOpen => T("&Otwórz", "&Open");
     public static string PickOpenName => Plain(PickOpen);

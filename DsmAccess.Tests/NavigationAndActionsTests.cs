@@ -691,19 +691,24 @@ public sealed class FileStationNavigationTests
     }
 
     [Theory]
-    [InlineData("pl", "Wklej pliki z Windows", "Wklej na NAS-ie")]
-    [InlineData("en", "Paste files from Windows", "Paste on the NAS")]
-    public void Paste_from_windows_and_paste_on_the_nas_are_named_by_their_function_with_unique_access_keys(string language, string fromWindows, string onNas)
+    [InlineData("pl", "Kopiuj", "Wytnij", "Wklej", "Kopiuj do…", "Przenieś do…")]
+    [InlineData("en", "Copy", "Cut", "Paste", "Copy to…", "Move to…")]
+    public void One_clipboard_serves_the_nas_and_windows_on_the_windows_keys_and_copy_to_and_move_to_have_the_shifted_ones(
+        string language, string copy, string cut, string paste, string copyTo, string moveTo)
     {
         NavigationRig.InLanguage(language, () =>
         {
             using var session = NavigationRig.Session();
             using var files = NavigationRig.Created(new FileStationForm(session));
 
-            Assert.Equal(fromWindows, Strings.Plain(Strings.FsPasteClipboard));
-            Assert.Equal(onNas, Strings.Plain(Strings.FsPasteNas));
-            var paste = files.ActionsMenu.DropDownItems.OfType<ToolStripMenuItem>().Where(i => i.AccessibleName == fromWindows || i.AccessibleName == onNas).ToList();
-            Assert.Equal([Keys.Control | Keys.V, Keys.Control | Keys.Shift | Keys.V], paste.Select(p => p.ShortcutKeys));
+            var keys = files.ActionsMenu.DropDownItems.OfType<ToolStripMenuItem>().ToDictionary(i => i.AccessibleName!, i => i.ShortcutKeys);
+            Assert.Equal(Keys.Control | Keys.C, keys[copy]);
+            Assert.Equal(Keys.Control | Keys.X, keys[cut]);
+            Assert.Equal(Keys.Control | Keys.V, keys[paste]);
+            Assert.Equal(Keys.Control | Keys.Shift | Keys.C, keys[copyTo]);
+            Assert.Equal(Keys.Control | Keys.Shift | Keys.X, keys[moveTo]);
+            Assert.DoesNotContain(Keys.Control | Keys.Shift | Keys.V, keys.Values); // no second paste for the NAS
+            Assert.Single(keys.Keys, k => k == paste);
             Assert.Empty(NavigationRig.MenuDuplicates(files.ActionsMenu.DropDownItems));
             Assert.Empty(NavigationRig.MenuDuplicates(files.ListContextMenu.Items));
 
@@ -711,10 +716,44 @@ public sealed class FileStationNavigationTests
             var menus = files.MainMenuStrip!.Items.OfType<ToolStripMenuItem>().ToList();
             Assert.Equal(3, menus.Count);
             Assert.Empty(menus.SelectMany(m => NavigationRig.MenuDuplicates(m.DropDownItems).Select(d => Strings.Plain(m.Text!) + " " + d)));
-            Assert.Contains(fromWindows, Strings.FsShortcutsText);
-            Assert.Contains(onNas, Strings.FsShortcutsText);
+            Assert.Contains("Ctrl+C / Ctrl+X", Strings.FsShortcutsText);
+            Assert.Contains("Ctrl+V", Strings.FsShortcutsText);
+            Assert.Contains("Ctrl+Shift+C / Ctrl+Shift+X", Strings.FsShortcutsText);
+            Assert.DoesNotContain("Ctrl+Shift+V", Strings.FsShortcutsText);
         });
     }
+
+    [Fact]
+    public void Copy_and_cut_act_only_in_the_list_and_paste_is_left_to_text_boxes()
+    {
+        NavigationRig.InLanguage("pl", () =>
+        {
+            using var list = new ListView();
+            using var box = new TextBox();
+            using var button = new Button();
+            foreach (var key in new[] { Keys.Control | Keys.C, Keys.Control | Keys.X })
+            {
+                Assert.True(FileStationForm.ShortcutAppliesTo(key, list));
+                Assert.False(FileStationForm.ShortcutAppliesTo(key, box)); // Ctrl+C copies the text of the path or status box
+                Assert.False(FileStationForm.ShortcutAppliesTo(key, button));
+            }
+
+            Assert.True(FileStationForm.ShortcutAppliesTo(Keys.Control | Keys.V, list));
+            Assert.True(FileStationForm.ShortcutAppliesTo(Keys.Control | Keys.V, button));
+            Assert.False(FileStationForm.ShortcutAppliesTo(Keys.Control | Keys.V, box));
+            Assert.True(FileStationForm.ShortcutAppliesTo(Keys.Control | Keys.Shift | Keys.C, button)); // Copy to… asks for the folder first
+        });
+    }
+
+    [Theory]
+    [InlineData(2u, true)] // DROPEFFECT_MOVE: Cut in File Explorer
+    [InlineData(5u, false)] // DROPEFFECT_COPY | DROPEFFECT_LINK: Copy in File Explorer
+    [InlineData(1u, false)]
+    [InlineData(3u, false)] // copy or move offered: not a cut
+    [InlineData(0u, false)]
+    [InlineData(null, false)] // no marker: a copy; files are never deleted on a guess
+    public void Files_cut_in_windows_are_told_from_copied_ones_by_the_preferred_effect_alone(uint? effect, bool cut) =>
+        Assert.Equal(cut, WindowsFileClipboard.IsCut(effect));
 
     [Fact]
     public void The_keyboard_map_of_file_station_has_its_own_keys_and_the_common_ones()

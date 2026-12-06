@@ -23,6 +23,9 @@ internal static partial class Strings
         OperationKind.Move => T("Przenoszenie", "Move"),
         OperationKind.Delete => T("Usuwanie", "Delete"),
         OperationKind.Compress => T("Kompresja", "Compression"),
+        OperationKind.MoveFromComputer => T("Przenoszenie z komputera", "Move from this computer"),
+        OperationKind.CopyToComputer => T("Kopiowanie na komputer", "Copy to this computer"),
+        OperationKind.MoveToComputer => T("Przenoszenie na komputer", "Move to this computer"),
         _ => T("Rozpakowywanie", "Extraction"),
     };
 
@@ -62,6 +65,11 @@ internal static partial class Strings
             OperationKind.Move => T($"Przenoszenie {first}{more} do {t.Destination}", $"Move of {first}{more} to {t.Destination}"),
             OperationKind.Delete => T($"Usuwanie {first}{more}", $"Deletion of {first}{more}"),
             OperationKind.Compress => T($"Kompresja {first}{more} do {t.Destination}", $"Compression of {first}{more} into {t.Destination}"),
+            OperationKind.MoveFromComputer => T($"Przenoszenie {first}{more} do {t.Destination}", $"Move of {first}{more} to {t.Destination}"),
+            OperationKind.CopyToComputer => T($"Kopiowanie {first}{more} na komputer (wklejanie w Windows)",
+                $"Copy of {first}{more} to this computer (paste in Windows)"),
+            OperationKind.MoveToComputer => T($"Przenoszenie {first}{more} na komputer (wklejanie w Windows)",
+                $"Move of {first}{more} to this computer (paste in Windows)"),
             _ => T($"Rozpakowywanie {first} do {t.Destination}", $"Extraction of {first} to {t.Destination}"),
         };
     }
@@ -115,7 +123,7 @@ internal static partial class Strings
             case OperationState.Queued:
                 return T("Oczekiwanie na rozpoczęcie…", "Waiting to start…");
             case OperationState.CancelRequested:
-                return s.Target.ChangesNas && s.Target.Kind != OperationKind.Upload
+                return !s.Target.IsTransfer
                     ? T("Wysłano żądanie anulowania. Oczekiwanie na potwierdzenie NAS-a…", "Cancellation requested. Waiting for the NAS to confirm…")
                     : T("Wysłano żądanie anulowania. Zatrzymywanie transferu…", "Cancellation requested. Stopping the transfer…");
         }
@@ -174,6 +182,8 @@ internal static partial class Strings
         {
             OperationKind.Download => DownloadOutcome(s),
             OperationKind.Upload => UploadOutcome(s),
+            OperationKind.MoveFromComputer => UploadOutcome(s) + RemovalText(s),
+            OperationKind.CopyToComputer or OperationKind.MoveToComputer => ExportOutcome(s) + RemovalText(s),
             _ => TaskOutcome(s),
         };
         if (s.State == OperationState.Succeeded && s.CancelWasRequested)
@@ -260,6 +270,73 @@ internal static partial class Strings
                             $" The upload was not repeated. The NAS confirmed {confirmed} of {total} items. Check the folder {target}.")
                         + SkippedText(s);
         }
+    }
+
+    /// <summary>
+    /// A paste in Windows. The program knows what it handed over (every byte of a file, checked against its size on the NAS), not
+    /// what Windows wrote, so the texts say "handed over".
+    /// </summary>
+    private static string ExportOutcome(OperationSnapshot s)
+    {
+        var files = s.Items.Count(i => i.Outcome != OperationItemOutcome.Skipped);
+        var handed = s.CountItems(OperationItemOutcome.Succeeded);
+        var bytes = s.Progress?.ProcessedBytes is { } b ? " (" + FormatSize(b) + ")" : string.Empty;
+        var before = T($" Wcześniej przekazano {handed} z {files} plików.", $" Before that {handed} of {files} files were handed over.");
+        return s.State switch
+        {
+            OperationState.Succeeded => T($"Wklejono w Windows: przekazano wszystkie pliki ({handed}){bytes}.",
+                $"Pasted in Windows: every file was handed over ({handed}){bytes}."),
+            OperationState.PartiallySucceeded => T($"Wklejono w Windows częściowo: przekazano {handed} z {files} plików{bytes}.",
+                $"Partly pasted in Windows: {handed} of {files} files were handed over{bytes}.") + NotHandedOver(s) + SkippedText(s),
+            OperationState.Failed when s.Items.All(i => i.Outcome is OperationItemOutcome.NotAttempted or OperationItemOutcome.Skipped) =>
+                T("Windows nie pobrał żadnego pliku: wklejanie anulowano tam albo pominięto pliki.",
+                    "Windows took no file: the paste was cancelled there or the files were skipped.") + SkippedText(s),
+            OperationState.Failed => T("Wklejanie w Windows nie powiodło się.", "The paste in Windows failed.") + Why(s.Error) + NotHandedOver(s) + SkippedText(s),
+            OperationState.CancelledConfirmed when s.Reason == OperationReason.SessionEnded =>
+                T("Wklejanie w Windows przerwano, bo sesja się zakończyła.", "The paste in Windows was stopped because the session ended.") + before,
+            OperationState.CancelledConfirmed => T("Wklejanie w Windows anulowano.", "The paste in Windows was cancelled.") + before,
+            _ => Unknown(s),
+        };
+    }
+
+    /// <summary>Files Windows did not receive completely: not asked for, interrupted, or failed with the reason.</summary>
+    private static string NotHandedOver(OperationSnapshot s)
+    {
+        var missing = s.Items.Where(i => i.Outcome is not (OperationItemOutcome.Succeeded or OperationItemOutcome.Skipped)).ToList();
+        if (missing.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var listed = string.Join("; ", missing.Take(ListedItems).Select(i => i.Name + " – " + (i.Error is null ? OpItemOutcome(i.Outcome) : FileStationForm.ErrorText(i.Error))));
+        var rest = missing.Count > ListedItems ? T($"; i jeszcze {missing.Count - ListedItems}", $"; and {missing.Count - ListedItems} more") : string.Empty;
+        return T($" Nie przekazano ({missing.Count}): {listed}{rest}.", $" Not handed over ({missing.Count}): {listed}{rest}.");
+    }
+
+    /// <summary>What a move did with the originals: deleted, kept (each with its reason) or unknown.</summary>
+    private static string RemovalText(OperationSnapshot s)
+    {
+        if (s.Removal is not { } removal)
+        {
+            return string.Empty;
+        }
+
+        var local = s.Target.Kind == OperationKind.MoveFromComputer;
+        var kept = removal.Kept;
+        var listed = string.Join("; ", kept.Take(ListedItems).Select(i => i.Name + " – " + (i.Error is null ? OpItemOutcome(i.Outcome) : FileStationForm.ErrorText(i.Error))));
+        var rest = kept.Count > ListedItems ? T($"; i jeszcze {kept.Count - ListedItems}", $"; and {kept.Count - ListedItems} more") : string.Empty;
+        var keptText = kept.Count == 0 ? "." : T($". Zachowano ({kept.Count}): {listed}{rest}.", $". Kept ({kept.Count}): {listed}{rest}.");
+        return removal.Outcome switch
+        {
+            RemovalOutcome.Removed or RemovalOutcome.PartlyRemoved => (local
+                ? T($" Usunięto oryginały z tego komputera: {removal.Removed}", $" Originals deleted from this computer: {removal.Removed}")
+                : T($" Usunięto oryginały z NAS-a: {removal.Removed}", $" Originals deleted from the NAS: {removal.Removed}")) + keptText,
+            RemovalOutcome.Unknown => T(" Usuwanie oryginałów z NAS-a ma nieznany wynik; sprawdź folder na NAS-ie.",
+                " The deletion of the originals from the NAS has an unknown outcome; check the folder on the NAS.") + Why(removal.Error),
+            _ => (local
+                ? T(" Oryginałów na tym komputerze nie usunięto", " The originals on this computer were not deleted")
+                : T(" Oryginałów na NAS-ie nie usunięto", " The originals on the NAS were not deleted")) + keptText + (kept.Count == 0 ? Why(removal.Error) : string.Empty),
+        };
     }
 
     /// <summary>The items not sent because of their local source, each with its reason.</summary>
@@ -456,7 +533,7 @@ internal static partial class Strings
                 lines.Add(T($"… i jeszcze {s.Items.Count - 50}", $"… and {s.Items.Count - 50} more"));
             }
         }
-        else if (!s.ItemsReported && s.Target.Kind is not (OperationKind.Download or OperationKind.Upload))
+        else if (!s.ItemsReported && !s.Target.IsTransfer)
         {
             lines.Add(T("Wyniki poszczególnych elementów: NAS ich nie podaje.", "Results of individual items: not reported by the NAS."));
         }

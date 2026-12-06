@@ -144,15 +144,19 @@ public sealed partial class FileStationService
     /// <see cref="FileConflictPolicy.Skip"/>, a selected file whose name is in <paramref name="existingFiles"/> (found by
     /// <see cref="FileStationService.FindExistingNamesAsync"/>) is not sent and is reported as <see cref="UploadSkipReason.KeptExisting"/>.
     /// </summary>
+    /// <param name="moveSources">
+    /// A move from this computer (items cut in Windows): after the upload, every file the NAS confirmed and now shows with the size that was
+    /// sent is deleted here, if it did not change meanwhile, and so is every selected folder the move emptied (<see cref="SourceRemoval"/>).
+    /// </param>
     public OperationRequest UploadOperation(
-        IReadOnlyList<string> localPaths, string targetFolder, FileConflictPolicy policy, IReadOnlySet<string>? existingFiles = null)
+        IReadOnlyList<string> localPaths, string targetFolder, FileConflictPolicy policy, IReadOnlySet<string>? existingFiles = null, bool moveSources = false)
     {
-        var resources = localPaths.Select(OperationResource.LocalRead)
+        var resources = localPaths.Select(p => moveSources ? OperationResource.LocalWrite(p) : OperationResource.LocalRead(p))
             .Concat(localPaths.Select(p => OperationResource.NasWrite(Child(targetFolder, Path.GetFileName(p.TrimEnd('\\', '/'))))));
         var keep = policy == FileConflictPolicy.Skip && existingFiles is { Count: > 0 } ? existingFiles.ToHashSet(StringComparer.Ordinal) : null;
         return new OperationRequest(
-            new OperationTarget(OperationKind.Upload, localPaths, targetFolder, resources),
-            new UploadWork(this, localPaths.ToArray(), targetFolder, policy, keep));
+            new OperationTarget(moveSources ? OperationKind.MoveFromComputer : OperationKind.Upload, localPaths, targetFolder, resources),
+            new UploadWork(this, localPaths.ToArray(), targetFolder, policy, keep, moveSources));
     }
 
     private static string LastSegment(string path) => path[(path.TrimEnd('/').LastIndexOf('/') + 1)..].TrimEnd('/');
@@ -492,7 +496,8 @@ public sealed partial class FileStationService
     /// into a link) skips that file and the upload goes on; a NAS failure stops it. The user's cancellation aborts the file being sent;
     /// a file whose body was sent completely before a failure has an unknown outcome.
     /// </summary>
-    private sealed class UploadWork(FileStationService service, string[] localPaths, string target, FileConflictPolicy policy, HashSet<string>? keepExisting)
+    private sealed class UploadWork(
+        FileStationService service, string[] localPaths, string target, FileConflictPolicy policy, HashSet<string>? keepExisting, bool moveSources)
         : OperationWork
     {
         public override async Task<OperationResult> RunAsync(OperationControl control)
@@ -549,6 +554,7 @@ public sealed partial class FileStationService
             var total = plan.TotalBytes;
             long before = 0;
             var sentFiles = 0;
+            var moved = new List<MovedFile>();
             for (var j = 0; j < files.Count && end == ItemRunEnd.Completed; j++)
             {
                 if (Stopped(control, ref end))
@@ -582,6 +588,7 @@ public sealed partial class FileStationService
                 {
                     // The length of the locked handle is what is announced and sent; the plan only estimated it.
                     total = UploadPlan.AddBytes(total, source.Length - file.Size);
+                    var writtenAt = moveSources ? File.GetLastWriteTimeUtc(source.Handle) : default;
                     var fields = new Dictionary<string, string> { ["create_parents"] = "true", ["path"] = file.RemoteFolder };
                     if (policy != FileConflictPolicy.Ask)
                     {
@@ -603,6 +610,10 @@ public sealed partial class FileStationService
                         items.Set(index, OperationItemOutcome.Succeeded);
                         before += source.Length;
                         sentFiles++;
+                        if (moveSources)
+                        {
+                            moved.Add(new MovedFile(file.LocalPath, UploadPlan.JoinRemote(file.RemoteFolder, file.Name), source.Length, writtenAt));
+                        }
                     }
                     catch (Exception ex) when (DsmException.IsCancellation(ex) && control.Stopping.IsCancellationRequested)
                     {
@@ -623,8 +634,131 @@ public sealed partial class FileStationService
             }
 
             control.ReportProgress(new OperationProgress(total > 0 ? Math.Clamp((double)before / total, 0, 1) : null, before, total, sentFiles, files.Count));
-            return OperationResult.FromItems(items, end, error);
+            var result = OperationResult.FromItems(items, end, error);
+            return moveSources ? result with { Removal = await RemoveOriginalsAsync(moved, end == ItemRunEnd.Completed, control).ConfigureAwait(false) } : result;
         }
+
+        private readonly record struct MovedFile(string Local, string Remote, long Length, DateTime WrittenUtc);
+
+        /// <summary>
+        /// The second half of a move from this computer. A file is deleted here only when the NAS confirmed its upload, shows it now with
+        /// exactly the size that was sent, and the file here still has that size and modification time; a selected folder only when the move
+        /// emptied it (its subfolders first), and only after a run that reached its end: a folder the NAS may not have created (a failed or
+        /// stopped run) stays, even when empty. Links are never followed. Everything else is kept, with its reason.
+        /// </summary>
+        private async Task<SourceRemoval> RemoveOriginalsAsync(List<MovedFile> moved, bool completed, OperationControl control)
+        {
+            if (control.Aborted)
+            {
+                return SourceRemoval.From(0, []);
+            }
+
+            var kept = new List<OperationItemResult>();
+            var removed = 0;
+            if (moved.Count > 0)
+            {
+                Dictionary<string, long?> onNas;
+                try
+                {
+                    var found = await service.GetItemsAsync(moved.Select(m => m.Remote).ToList(), control.Abort).ConfigureAwait(false);
+                    onNas = found.Where(i => !i.IsDirectory).GroupBy(i => i.Path, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First().Size, StringComparer.Ordinal);
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    return SourceRemoval.From(0, moved.Select(m => Kept(m.Local, SourceKeptReason.NotConfirmedOnNas, ex)).ToList(), ex);
+                }
+
+                foreach (var file in moved)
+                {
+                    if (!onNas.TryGetValue(file.Remote, out var size) || size != file.Length)
+                    {
+                        kept.Add(Kept(file.Local, SourceKeptReason.NotConfirmedOnNas));
+                        continue;
+                    }
+
+                    try
+                    {
+                        var info = new FileInfo(file.Local);
+                        if (!info.Exists || info.Attributes.HasFlag(FileAttributes.ReparsePoint) || info.Length != file.Length || info.LastWriteTimeUtc != file.WrittenUtc)
+                        {
+                            kept.Add(Kept(file.Local, SourceKeptReason.ChangedSinceTransfer));
+                            continue;
+                        }
+
+                        info.Delete();
+                        removed++;
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        kept.Add(Kept(file.Local, SourceKeptReason.DeleteFailed, ex));
+                    }
+                }
+            }
+
+            foreach (var root in localPaths.Select(p => p.TrimEnd('\\', '/')))
+            {
+                DirectoryInfo top;
+                try
+                {
+                    top = new DirectoryInfo(root);
+                    if (!top.Exists || top.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                    {
+                        continue;
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+                {
+                    continue;
+                }
+
+                if (!completed)
+                {
+                    kept.Add(Kept(root, SourceKeptReason.NotConfirmedOnNas));
+                    continue;
+                }
+
+                // Deepest first, so a folder is judged after its subfolders; links and junctions are neither entered nor deleted.
+                var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true };
+                List<string> folders;
+                try
+                {
+                    folders = [.. top.EnumerateDirectories("*", options).Select(d => d.FullName).OrderByDescending(d => d.Length), top.FullName];
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    kept.Add(Kept(root, SourceKeptReason.DeleteFailed, ex));
+                    continue;
+                }
+
+                foreach (var folder in folders)
+                {
+                    try
+                    {
+                        if (!Directory.EnumerateFileSystemEntries(folder).Any())
+                        {
+                            Directory.Delete(folder, recursive: false);
+                            removed += folder == top.FullName ? 1 : 0;
+                        }
+                        else if (folder == top.FullName)
+                        {
+                            kept.Add(Kept(root, SourceKeptReason.FolderNotEmpty));
+                        }
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        if (folder == top.FullName)
+                        {
+                            kept.Add(Kept(root, SourceKeptReason.DeleteFailed, ex));
+                        }
+                    }
+                }
+            }
+
+            return SourceRemoval.From(removed, kept);
+        }
+
+        private static OperationItemResult Kept(string path, SourceKeptReason reason, Exception? inner = null) =>
+            new(path, OperationItemOutcome.NotAttempted, new SourceKeptException(reason, path, inner));
 
         /// <summary>
         /// The per-item results of an upload, kept for the whole session (measured 2026-11-21): one byte of state per item and the

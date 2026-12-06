@@ -39,7 +39,7 @@ internal sealed class OperationPreviewForm : Form
     {
         _operation = operation;
         var snapshot = operation.Snapshot;
-        var transfer = snapshot.Target.Kind is OperationKind.Download or OperationKind.Upload;
+        var transfer = snapshot.Target.IsTransfer;
         Text = Strings.OpTitle(snapshot);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;

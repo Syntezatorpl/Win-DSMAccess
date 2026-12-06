@@ -5,7 +5,7 @@ using DsmAccess.Core.Transfer;
 namespace DsmAccess.Core.FileStation;
 
 /// <summary>SYNO.FileStation.* calls used by the Files module.</summary>
-public sealed partial class FileStationService : IFileStationMutations
+public sealed partial class FileStationService : IFileStationMutations, IExportSource
 {
     public static readonly DsmApi ListApi = new("SYNO.FileStation.List", 2);
     public static readonly DsmApi DownloadApi = new("SYNO.FileStation.Download", 2);
@@ -214,6 +214,82 @@ public sealed partial class FileStationService : IFileStationMutations
             ["mode"] = "download",
         };
         return _transport.DownloadToFileAsync(DownloadApi, "download", parameters, destinationPath, progress, cancellationToken, TransferTimeouts);
+    }
+
+    /// <summary>One file into <paramref name="sink"/> as it arrives (a paste in File Explorer); see <see cref="DsmTransport.DownloadToStreamAsync"/>.</summary>
+    public Task<long> DownloadFileToStreamAsync(string path, Stream sink, CancellationToken cancellationToken = default)
+    {
+        var parameters = new Dictionary<string, DsmParameter>
+        {
+            ["path"] = DsmParameter.FromJson(new[] { path }),
+            ["mode"] = "download",
+        };
+        return _transport.DownloadToStreamAsync(DownloadApi, "download", parameters, sink, TransferTimeouts, cancellationToken);
+    }
+
+    // ---------------------------------------------------------------- clipboard
+
+    /// <summary>Paths per getinfo request (chosen).</summary>
+    public const int InfoBatchSize = 100;
+
+    /// <summary>
+    /// The current attributes of <paramref name="paths"/> (SYNO.FileStation.List getinfo, <see cref="InfoBatchSize"/> paths per request).
+    /// A path the NAS answers with an error code (it no longer exists or cannot be read) is left out.
+    /// </summary>
+    public async Task<IReadOnlyList<FileStationItem>> GetItemsAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        var items = new List<FileStationItem>();
+        foreach (var batch in paths.Chunk(InfoBatchSize))
+        {
+            var parameters = new Dictionary<string, DsmParameter>
+            {
+                ["path"] = DsmParameter.FromJson(batch),
+                ["additional"] = DsmParameter.FromJson(FileAdditional),
+            };
+            using var envelope = await _transport.ReadAsync(ListApi, "getinfo", parameters, cancellationToken: cancellationToken).ConfigureAwait(false);
+            var data = envelope.RequireData();
+            if (!data.TryGetProperty("files", out var files) || files.ValueKind != JsonValueKind.Array)
+            {
+                throw new DsmException(DsmErrorKind.Decoding, "Missing \"files\".");
+            }
+
+            foreach (var file in files.EnumerateArray())
+            {
+                if (file.ValueKind == JsonValueKind.Object && file.TryGetProperty("code", out _))
+                {
+                    continue;
+                }
+
+                var item = FileStationItem.Parse(file);
+                if (batch.Contains(item.Path, StringComparer.Ordinal))
+                {
+                    items.Add(item);
+                }
+            }
+        }
+
+        return items;
+    }
+
+    /// <summary>Bounds of the listing for a paste in File Explorer.</summary>
+    public ExportPlanOptions ExportPlanning { get; set; } = ExportPlanOptions.Default;
+
+    public Task<ExportPlan> BuildExportPlanAsync(IReadOnlyList<FileStationItem> roots, CancellationToken cancellationToken = default) =>
+        ExportPlan.BuildAsync(roots, ListAsync, ExportPlanning, cancellationToken);
+
+    /// <summary>
+    /// The deletion after a move to this computer, followed like every NAS task but outside the session's list: it is part of the move,
+    /// whose operation holds the paths. The end of the session stops following it (the task is not stopped).
+    /// </summary>
+    public async Task<Operations.OperationSnapshot> DeleteForMoveAsync(IReadOnlyList<string> paths, CancellationToken abort)
+    {
+        using var registry = new Operations.OperationRegistry();
+        var operation = registry.TryStart(DeleteOperation(paths)).Operation!;
+        using (abort.Register(() => _ = registry.ShutdownAsync(TimeSpan.Zero)))
+        {
+            return await operation.WhenSettledAsync().ConfigureAwait(false);
+        }
     }
 
     private sealed class SynchronousProgress<T> : IProgress<T>

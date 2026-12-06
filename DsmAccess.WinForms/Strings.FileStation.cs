@@ -30,13 +30,9 @@ internal static partial class Strings
     public static string FsDownload => T("&Pobierz…", "Do&wnload…");
     public static string FsUploadFiles => T("Wyślij pl&iki…", "Upload &files…");
     public static string FsUploadFolder => T("Wyślij &folder…", "Upload f&older…");
-    public static string FsPasteClipboard => T("&Wklej pliki z Windows", "&Paste files from Windows");
     public static string FsNewFolder => T("&Nowy folder…", "&New folder…");
     public static string FsRename => T("Zmień n&azwę…", "&Rename…");
     public static string FsDelete => T("&Usuń", "&Delete");
-    public static string FsCopyNas => T("&Kopiuj na NAS-ie", "&Copy on the NAS");
-    public static string FsMoveNas => T("P&rzenieś na NAS-ie", "Mo&ve on the NAS");
-    public static string FsPasteNas => T("Wklej na NA&S-ie", "Paste on the N&AS");
     public static string FsRefresh => T("O&dśwież", "&Refresh");
     public static string FsParent => T("Folder &nadrzędny", "Parent &folder");
     public static string FsPrevPage => T("&Poprzednia strona", "&Previous page");
@@ -55,10 +51,6 @@ internal static partial class Strings
     public static string FsNothingSelected => T("Nic nie zaznaczono.", "Nothing selected.");
     public static string FsOneItemNeeded => T("Zaznacz dokładnie jeden element.", "Select exactly one item.");
     public static string FsClipboardEmpty => T("Schowek nie zawiera plików ani folderów.", "The clipboard contains no files or folders.");
-    public static string FsNasClipboardEmpty => T("Najpierw skopiuj lub przenieś elementy na NAS-ie.", "First copy or move items on the NAS.");
-    public static string FsNasClipboardSet(int count, bool move) => move
-        ? T($"Do przeniesienia: {count}. Wklej w folderze docelowym.", $"To move: {count}. Paste in the target folder.")
-        : T($"Do skopiowania: {count}. Wklej w folderze docelowym.", $"To copy: {count}. Paste in the target folder.");
 
     public static string FsRenameLabel => T("&Nowa nazwa:", "&New name:");
     public static string FsRenameName => NameOf(FsRenameLabel);
@@ -137,9 +129,9 @@ internal static partial class Strings
             "Ctrl+Spacja – przełącz zaznaczenie bieżącego elementu",
             "Shift+strzałki – rozszerz zaznaczenie",
             "Shift+F10 – menu podręczne",
-            "Ctrl+V – Wklej pliki z Windows: wysyła je na NAS",
-            "Ctrl+Shift+C / Ctrl+Shift+X – zaznacz do skopiowania / przeniesienia na NAS-ie",
-            "Ctrl+Shift+V – Wklej na NAS-ie: do bieżącego folderu",
+            "Ctrl+C / Ctrl+X – kopiuj / wytnij zaznaczone elementy do schowka Windows; wkleisz je na NAS-ie albo w Eksploratorze Windows",
+            "Ctrl+V – wklej do bieżącego folderu: elementy z NAS-a (skopiowane albo wycięte) lub pliki skopiowane albo wycięte w Windows",
+            "Ctrl+Shift+C / Ctrl+Shift+X – kopiuj do… / przenieś do… folderu na NAS-ie wybranego z listy albo wpisanego",
             "Ctrl+N – nowy folder",
             "Ctrl+O / Ctrl+Shift+O – wyślij pliki / folder z komputera",
             "Alt+Enter – właściwości",
@@ -164,9 +156,9 @@ internal static partial class Strings
             "Ctrl+Space – toggle selection of the current item",
             "Shift+arrows – extend the selection",
             "Shift+F10 – context menu",
-            "Ctrl+V – Paste files from Windows: uploads them to the NAS",
-            "Ctrl+Shift+C / Ctrl+Shift+X – mark items to copy / move on the NAS",
-            "Ctrl+Shift+V – Paste on the NAS: into the current folder",
+            "Ctrl+C / Ctrl+X – copy / cut the selected items to the Windows clipboard; paste them on the NAS or in File Explorer",
+            "Ctrl+V – paste into the current folder: items of the NAS (copied or cut) or files copied or cut in Windows",
+            "Ctrl+Shift+C / Ctrl+Shift+X – copy to… / move to… a folder on the NAS, chosen from the list or typed",
             "Ctrl+N – new folder",
             "Ctrl+O / Ctrl+Shift+O – upload files / a folder from this computer",
             "Alt+Enter – properties",
@@ -185,6 +177,7 @@ internal static partial class Strings
 {
     public static string ConflictTitlePaste(string path) => T($"Wklej do {path}", $"Paste into {path}");
     public static string ConflictTitleMove(string path) => T($"Przenieś do {path}", $"Move into {path}");
+    public static string ConflictTitleCopy(string path) => T($"Kopiuj do {path}", $"Copy into {path}");
     public static string ConflictSummary(int count) => count switch
     {
         0 => T("W sprawdzonej części folderu nie znaleziono elementów o tych nazwach.", "No item with these names was found in the part of the folder that was checked."),
@@ -202,16 +195,7 @@ internal static partial class Strings
         var seen = scan.ReportedTotal is { } total
             ? T($"Sprawdzono {scan.Listed} z {total} elementów folderu {folder}.", $"{scan.Listed} of the {total} entries of {folder} were checked.")
             : T($"Sprawdzono {scan.Listed} elementów folderu {folder}; NAS nie podał ich łącznej liczby.", $"{scan.Listed} entries of {folder} were checked; the NAS did not report how many it holds.");
-        var why = scan.Gap switch
-        {
-            FolderScanGap.TotalMissing => T("Nic nie potwierdza, że to cały folder.", "Nothing confirms that this is the whole folder."),
-            FolderScanGap.OffsetIgnored => T("NAS powtórzył wcześniejszą stronę listy, więc reszty folderu nie da się odczytać.",
-                "The NAS repeated an earlier page of the list, so the rest of the folder cannot be read."),
-            FolderScanGap.TotalChanged => T("Zawartość folderu zmieniła się w trakcie sprawdzania.", "The folder's content changed while it was being checked."),
-            FolderScanGap.EndedBeforeTotal => T("NAS zakończył listę przed podaną przez siebie liczbą elementów.", "The NAS ended the list before the number of entries it reported."),
-            FolderScanGap.LimitReached => T("Folder jest większy niż granica sprawdzania tego programu.", "The folder is larger than this program's checking limit."),
-            _ => string.Empty,
-        };
+        var why = ScanGapText(scan.Gap);
         return seen + " " + why + " " + T(
             "Lista może nie zawierać wszystkich powtarzających się nazw. „Zachowaj” pozostawi także niewykryte, „Zastąp” je zastąpi.",
             "The list may miss conflicting names. \"Keep\" also keeps those not found; \"Replace\" replaces them.");
@@ -233,4 +217,6 @@ internal static partial class Strings
     public static string ConflictPasteButtonName => Plain(ConflictPasteButton);
     public static string ConflictMoveButton => T("&Przenieś", "&Move");
     public static string ConflictMoveButtonName => Plain(ConflictMoveButton);
+    public static string ConflictCopyButton => T("&Kopiuj", "C&opy"); // "&Conflicting names" holds C in English
+    public static string ConflictCopyButtonName => Plain(ConflictCopyButton);
 }
