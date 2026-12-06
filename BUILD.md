@@ -54,7 +54,7 @@ dotnet test -c Release --no-build --filter "Category!=UI"
 ```
 
 DsmAccess.Core and DsmAccess.WinForms treat compiler warnings as errors. The filtered test run is the standard check before every commit;
-it needs no desktop session. GitHub runs the same three commands on Windows Server 2025 for every pull request and every push to `main`
+it needs no desktop session. GitHub runs the same three commands on Windows Server 2025 for every pull request and every push to `main` or `beta`
 (`.github/workflows/ci.yml`); it does not run the UI tests. What the filtered test run does on the computer:
 
 - Temporary folders: a test gets an empty folder `%TEMP%\dsmaccess-tests-<32 hex digits>` with an owner marker file next to it
@@ -159,7 +159,32 @@ Compress-Archive -Path <out>\* -DestinationPath Win-DSMAccess_1.0.0_x64.zip
    installer, leave the runtime option on, accept the UAC prompt of Microsoft's installer, and start the program from the last page.
    Then uninstall it in the list of installed apps in Windows Settings. CI installs only silently, with administrator rights and
    without a screen reader.
-14. Attach the ZIP file and the installer to the release.
+14. Attach the ZIP file and the installer to the release, with the names above: the update check of the program looks for exactly these
+   names, and it installs a file only when GitHub gives a SHA-256 digest for it (GitHub computes it for every uploaded file).
+15. The tag is `v<version>`, for example `v1.1.0`. The update check reads CHANGELOG.md from that tag and shows the sections whose heading
+   is `## <version> (<date>)` for every version after the user's, so a released version must have its own heading there, not
+   "Unreleased".
+
+### Beta releases
+
+A beta is a test version for users who choose the beta update channel in the program settings. It is prepared on the `beta` branch:
+
+- The version has a pre-release part, for example `<Version>1.1.0-beta.1</Version>`, and CHANGELOG.md has a section
+  `## 1.1.0-beta.1 (<date>)`.
+- The tag is `v1.1.0-beta.1` on the `beta` branch, and the GitHub release is marked "Set as a pre-release". Its files have the same
+  names as in a release: `Win-DSMAccess_1.1.0-beta.1_x64.zip` and `Win-DSMAccess_1.1.0-beta.1_x64_setup.exe`.
+- The stable channel never offers a pre-release or a version with a pre-release part. The beta channel offers the newest of both, so a
+  beta user gets 1.1.0 after 1.1.0-beta.2 (Semantic Versioning order).
+- CI runs for every push to `beta` as for `main`.
+
+### Trying an update without publishing a release
+
+`DSMACCESS_UPDATE_SOURCE` points the program to a test server on this computer, `http://127.0.0.1:<port>/` or
+`http://localhost:<port>/`, instead of GitHub; `off` turns updates off. The server answers like the GitHub API under that address:
+`releases` (the list of releases, with `browser_download_url` addresses under the same address and `digest` values
+`sha256:<hex>`), `contents/CHANGELOG.md?ref=<tag>` (the raw file) and the files themselves. Publish two versions with
+`-p:Version=<version>` (and, for an installed copy, build their installers with `ISCC.exe /DAppVersion=<version> /DPublishDir=<out>`),
+install or extract the older one and start it with the variable set. The UI tests turn the check at start off in their settings file.
 
 ## Installer
 

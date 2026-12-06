@@ -40,8 +40,26 @@ then "Forget sign-in data" or "Delete profile".
   stay.
 - "Delete profile" deletes the profile together with the password, the session and the device token of its account.
 
-The settings file `%APPDATA%\DSMAccess\settings.json` holds no secrets, only the interface language and the last used profile. The
-program writes no log files. Apart from the settings file it writes only the files you choose to download or save.
+The settings file `%APPDATA%\DSMAccess\settings.json` holds no secrets, only the interface language, the last used profile and the
+update preferences. The program writes no log files of its own. Apart from the settings file it writes only the files you choose to
+download or save, and an update you choose to install (see the next section).
+
+## Updates
+
+- At start, unless this is turned off in the program settings, and with Help, Check for updates, the program reads the list of releases
+  of `Syntezatorpl/Win-DSMAccess` from the GitHub API over HTTPS, with the usual certificate checks of Windows. The request has no
+  account, no token and no identifier of the computer, only the User-Agent `DSMAccess-for-Windows/<version>`. GitHub sees the IP address
+  of the computer, as with any web request.
+- Nothing is downloaded or installed until you choose "Download and install". The file is downloaded only from the release download
+  address of the repository, and it is used only when its size and SHA-256 equal the values GitHub gives for it. This shows that the
+  file arrived whole from the release. It does not show who built it: the files are not code-signed, so anyone who can publish a
+  release in the repository can publish an update.
+- The download, an extracted ZIP package and a copy of the program that installs the update are in `%TEMP%\DSMAccess-update-<guid>`,
+  which is deleted afterwards. The installer runs with the rights of your Windows account (it installs for the current user only, without
+  administrator rights). Installing over a copy from the ZIP file moves each replaced file into a backup folder in the program folder
+  first and puts it back if the installation fails.
+- The environment variable `DSMACCESS_UPDATE_SOURCE` can turn updates off (`off`) or point the check to a test server on this computer
+  (`http://127.0.0.1:<port>/` or `http://localhost:<port>/`). Any other value turns updates off. It is meant for tests.
 
 When you copy a password, the program asks Windows clipboard history, cloud clipboard and clipboard monitors to skip it. Not every
 program honors this request.

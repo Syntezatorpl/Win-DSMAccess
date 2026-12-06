@@ -23,6 +23,7 @@ internal sealed class MainHubForm : Form
     private readonly ModuleListView _list = new();
     private readonly TextBox _sessionBox;
     private bool _returningToSignIn;
+    private bool _exitingForUpdate;
 
     /// <summary>The module list and the session box (tests).</summary>
     internal ListView EntryList => _list;
@@ -59,9 +60,10 @@ internal sealed class MainHubForm : Form
 
         var shortcuts = MenuItem(Strings.MenuShortcuts, (_, _) => ShowInfo(Strings.ShortcutsTitle, Strings.ShortcutsLabel, Strings.ShortcutsText));
         shortcuts.ShortcutKeys = ModuleWindow.HelpKey;
+        var updates = MenuItem(Strings.MenuCheckUpdates, (_, _) => AppUpdates.CheckNow(this, ExitForUpdate));
         var about = MenuItem(Strings.MenuAbout, (_, _) => ShowInfo(Strings.AboutTitle, Strings.AboutLabel, Strings.AboutText));
         var help = new ToolStripMenuItem(Strings.MenuHelp) { AccessibleName = Strings.Plain(Strings.MenuHelp) };
-        help.DropDownItems.AddRange([shortcuts, about]);
+        help.DropDownItems.AddRange([shortcuts, updates, about]);
         menu.Items.AddRange([file, operations, help]);
 
         var label = DialogUi.Caption(Strings.HubListLabel);
@@ -134,6 +136,9 @@ internal sealed class MainHubForm : Form
 
             // A DSM update whose session ended (the restart ends it) is checked with this new session; the result is reported by its message.
             session.UpgradeTracking.CheckAfterSignIn();
+
+            // A new version of this program found at program start and not offered yet (a session resumed at once) is offered here.
+            AppUpdates.OfferWhenIdle(this, () => true, ExitForUpdate);
         };
     }
 
@@ -266,6 +271,16 @@ internal sealed class MainHubForm : Form
     }
 
     /// <summary>
+    /// The user chose to install a downloaded update: the program exits as with "Zakończ", with the same questions about running work. When
+    /// the user keeps the session instead, the update is dropped (<see cref="OnFormClosing"/>).
+    /// </summary>
+    private void ExitForUpdate()
+    {
+        _exitingForUpdate = true;
+        EndWith(DialogResult.Cancel, SessionEndReason.Exit);
+    }
+
+    /// <summary>
     /// Exit, sign-out and change of profile end the session's operations: with operations still active the user is told what that
     /// does and may keep the session (the default). An expired session and the end of Windows close without asking.
     /// </summary>
@@ -280,6 +295,7 @@ internal sealed class MainHubForm : Form
         {
             e.Cancel = true;
             _session.EndReason = SessionEndReason.Exit; // a later close with the window button is a plain exit
+            KeepOpenWithoutUpdate();
             return;
         }
 
@@ -289,6 +305,17 @@ internal sealed class MainHubForm : Form
         {
             e.Cancel = true;
             _session.EndReason = SessionEndReason.Exit;
+            KeepOpenWithoutUpdate();
+        }
+    }
+
+    /// <summary>The program stays open after the user chose to install an update: the update is not installed, and the user is told.</summary>
+    private void KeepOpenWithoutUpdate()
+    {
+        if (_exitingForUpdate)
+        {
+            _exitingForUpdate = false;
+            AppUpdates.DropPending(this);
         }
     }
 

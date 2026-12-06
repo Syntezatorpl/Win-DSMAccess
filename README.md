@@ -86,6 +86,25 @@ settings". To remove it, delete the folder. Saved sign-in data is removed in the
 
 Neither the program nor the installer is code-signed. On first start the SmartScreen filter may warn against running them.
 
+## Updates
+
+When the program starts, it asks GitHub whether a newer release is on the Releases page. If there is one, a window opens over the
+sign-in window, or over the module list when a kept session was resumed, as soon as nothing else is going on there. It shows the new
+version, how it will be installed and, in a text box you can read line by line, the changes of every version after the one you have,
+from CHANGELOG.md (in English). Enter and Esc close the window without installing anything ("Not now"); "Download and install" starts
+the update. Help, Check for updates in the module list checks at any time and says when you already have the newest version.
+
+"Download and install" downloads the file of the release and checks its size and SHA-256 against the values GitHub gives for it. Then
+the program closes as with Exit (it asks first if operations are still running) and a small window, "DSM Access – installing an
+update", says what is happening. A copy installed with the installer is updated by the new installer, without windows or questions; a
+copy from the ZIP file gets the files of the new ZIP file in its folder, and other files there, such as a `Languages` folder, stay. The
+program then starts again, and the sign-in window says whether the installation succeeded. If it failed, the previous version stays and
+the message says why.
+
+In the program settings window (Ctrl+comma in the module list) you can turn off "Check for updates when the program starts" and choose
+the update channel: "Stable" offers releases only; "Beta (test versions)" also offers versions marked as pre-releases on GitHub, which
+come before a release and may contain errors. Neither channel offers a version older than the one you have.
+
 ## First start
 
 1. Enter the NAS address. Examples: nas.local or 192.168.1.10 (HTTPS on port 5001 is assumed), https://nas.example.com (port 443),
@@ -158,9 +177,12 @@ column header says how the list is sorted.
 - An accepted certificate is bound to the NAS address and port. It is deleted with the last saved profile that uses that address; a
   renewed certificate has a new fingerprint and is checked again. A certificate accepted without saving a profile stays in Credential
   Manager; you can delete it there.
-- Program settings (currently the interface language) are in %APPDATA%\DSMAccess\settings.json.
-- The program collects no telemetry data, shows no advertising and does not check for updates. It connects only to your NAS and, for
-  QuickConnect IDs, to Synology's QuickConnect servers.
+- Program settings (the interface language, the check for updates at start and the update channel) are in
+  %APPDATA%\DSMAccess\settings.json.
+- An update is downloaded into a folder `DSMAccess-update-<number>` in %TEMP%, which is deleted after the installation. If the installer
+  fails, its log stays in %TEMP% as `DSMAccess-setup-<version>-<date>.log`, and the message names it.
+- The program collects no telemetry data and shows no advertising. It connects only to your NAS, for QuickConnect IDs to Synology's
+  QuickConnect servers, and to GitHub for updates (see "Updates"). The update check sends nothing but the name and version of the program.
 
 ## Language
 
@@ -176,7 +198,9 @@ to write one.
 
 - Windows x64 only. There is no ARM64 build.
 - The program and the installer are not code-signed, so SmartScreen warns on first start.
-- The program does not update itself; check the Releases page for new versions and [CHANGELOG.md](CHANGELOG.md) for what changed.
+- Version 1.0.0 has no update check; from it, the next version has to be installed by hand once. A downloaded update is checked against
+  the SHA-256 that GitHub gives for the file: this shows that it arrived whole from the release, not who built it, because the files are
+  not signed.
 - The program was tested against DSM 7.4. Other DSM 7 versions are expected to work but are not tested. Online DSM update was not tested on
   a real NAS with a pending update.
 - Processes and services in System and storage are read-only, because the DSM API does not allow ending them.
