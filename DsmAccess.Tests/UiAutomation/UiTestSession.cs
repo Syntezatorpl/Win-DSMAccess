@@ -123,12 +123,17 @@ public sealed class OwnedFolder
         }
     }
 
-    /// <summary>Writes the settings file of the program into this folder (the program reads <c>%APPDATA%\DSMAccess\settings.json</c>).</summary>
+    /// <summary>
+    /// Writes the settings file of the program into this folder (the program reads <c>%APPDATA%\DSMAccess\settings.json</c>). The check for a
+    /// new version at program start is off: the tests never ask GitHub, and no update window can open over the window a test drives.
+    /// </summary>
     public void WriteSettings(string language)
     {
         var directory = System.IO.Path.Combine(Path, "DSMAccess");
         Directory.CreateDirectory(directory);
-        File.WriteAllText(System.IO.Path.Combine(directory, "settings.json"), "{ \"uiLanguage\": \"" + language + "\" }");
+        File.WriteAllText(
+            System.IO.Path.Combine(directory, "settings.json"),
+            "{ \"uiLanguage\": \"" + language + "\", \"checkForUpdatesAtStartup\": false }");
     }
 }
 

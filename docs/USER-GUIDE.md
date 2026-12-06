@@ -36,8 +36,13 @@ Names of windows, fields and buttons are given as they appear in the English int
   running operations, new entries in the event history and, while one is being followed, the state of a DSM update.
 - Closing a module window does not stop its operations. If some are still running, the program says how many and reminds you of
   Ctrl+Shift+T.
-- "Program settings" (Ctrl+comma) holds the settings of the program itself. The settings of the NAS, such as accounts, shared folders,
-  services and the DSM update, are in NAS administration.
+- "Program settings" (Ctrl+comma) holds the settings of the program itself: the interface language, "Check for updates when the program
+  starts" and the update channel (Stable or Beta). The settings of the NAS, such as accounts, shared folders, services and the DSM
+  update, are in NAS administration.
+- Help, Check for updates looks for a new version of this program on GitHub. The window says whether you have the newest version or shows
+  the new one with the changes since yours; "Download and install" downloads it, closes the program as Exit does, installs it and starts
+  the program again. Enter and Esc close the window without installing ("Not now", or "Close"); during the download, Esc cancels it. The
+  same window opens by itself after the program starts when a new version is found, unless the check at start is turned off.
 - If operations are running when you exit, sign out or change the profile, the program asks first, and No keeps the session. Ending the
   session stops downloads and uploads: local files stay as they were, and a file being uploaded may not arrive. Copying, moving,
   deleting and archives go on on the NAS, but the program no longer follows them. The following of a DSM update stops too; the

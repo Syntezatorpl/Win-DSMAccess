@@ -10,6 +10,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The texts of the interface, one file per language (TRANSLATING.md). They are built into dsm-access.dll, so the program never
+         runs without them; a Languages folder next to dsm-access.exe can add or replace a language without a build. -->
+    <EmbeddedResource Include="Languages\*.ini" LogicalName="DsmAccess.WinForms.Languages.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The license and the third-party notices go into every published copy of the program. -->
     <None Include="..\LICENSE" Link="LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToPublishDirectory="PreserveNewest" />

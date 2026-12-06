@@ -66,6 +66,8 @@ BenchmarkDotNet.Artifacts/
 project.lock.json
 project.fragment.lock.json
 artifacts/
+# Inno Setup output when installer\DsmAccess.iss is compiled without OutputDir.
+installer/Output/
 
 # Tye
 .tye/

@@ -44,22 +44,67 @@ approval on the phone, and the forced password change that DSM can require.
 - Windows 10 version 1607 or later (including LTSC 2021) or Windows 11, 64-bit (x64). The program needs no administrator rights.
 - The .NET Desktop Runtime 10.0 for x64, from the [.NET 10.0 download page](https://dotnet.microsoft.com/download/dotnet/10.0) at
   Microsoft. Installing it needs administrator rights. The plain .NET Runtime is not enough, and neither is a later version such as
-  .NET 11.
+  .NET 11. The installer offers to download and install it when it is missing.
 - A Synology NAS running DSM 7. The program was developed and tested with DSM 7.4.
 - An account on the NAS. Most administration features need an account in the administrators group.
 
 ## Installation
 
+A release on the [Releases page](https://github.com/Syntezatorpl/Win-DSMAccess/releases) can have two files with the same program: an
+installer, `Win-DSMAccess_<version>_x64_setup.exe`, and a ZIP file, `Win-DSMAccess_<version>_x64.zip`. Version 1.0.0 has the ZIP file
+only.
+
+### With the installer
+
+1. Download the installer and run it. It installs the program for your Windows user only, into
+   %LOCALAPPDATA%\Programs\DSM Access, and needs no administrator rights. It adds DSM Access to the Start menu and, if you choose, to the
+   desktop.
+2. If the .NET Desktop Runtime 10.0 for x64 is missing, the "Select Additional Tasks" page offers to download it from Microsoft and
+   install it; the option is on. The installer runs Microsoft's file only if it has a valid Microsoft signature, and Windows asks for
+   administrator rights. If you turn the option off or the installation of the runtime does not succeed, DSM Access is still
+   installed, and the last page offers to open the .NET download page.
+3. On the last page, "Launch DSM Access" starts the program. It is offered only when the runtime is installed.
+
+Installing a newer version over an installed one keeps the folder you chose. To remove the program, choose DSM Access for Windows in
+the list of installed apps in Windows Settings. The uninstaller removes the program folder and the shortcuts. The settings, the data in
+Windows Credential Manager (see "Location of application data and settings") and the .NET runtime, which other programs may use,
+stay. Remove saved sign-in data in the sign-in window before you uninstall: File, Change profile, then "Forget sign-in data" or
+"Delete profile".
+
+The installer accepts the usual Inno Setup options, for example `/VERYSILENT /SUPPRESSMSGBOXES` for an installation without windows.
+A silent installation also downloads and installs a missing runtime, which still asks for administrator rights; add
+`/MERGETASKS="!installruntime"` to leave it out.
+
+### From the ZIP file
+
 1. Install the .NET Desktop Runtime 10.0 for x64 (see "Requirements"), unless it is already installed.
-2. Download the latest release from the [Releases page](https://github.com/Syntezatorpl/Win-DSMAccess/releases).
-3. Extract the ZIP file into a folder of your choice, for example in your Documents folder.
-4. Run dsm-access.exe.
+2. Extract the ZIP file into a folder of your choice, for example in your Documents folder.
+3. Run dsm-access.exe.
 
-The program has no installer, and it changes nothing outside its own folder except the data described under "Location of application
-data and settings". To remove it, delete the folder. Saved sign-in data is removed in the sign-in window first: File, Change profile,
-then "Forget sign-in data" or "Delete profile".
+A copy from the ZIP file changes nothing outside its own folder except the data described under "Location of application data and
+settings". To remove it, delete the folder. Saved sign-in data is removed in the sign-in window first: File, Change profile, then
+"Forget sign-in data" or "Delete profile".
 
-The program is not code-signed. On first start the SmartScreen filter may warn against running it.
+Neither the program nor the installer is code-signed. On first start the SmartScreen filter may warn against running them.
+
+## Updates
+
+When the program starts, it asks GitHub whether a newer release is on the Releases page. If there is one, a window opens over the
+sign-in window, or over the module list when a kept session was resumed, as soon as nothing else is going on there. It shows the new
+version, how it will be installed and, in a text box you can read line by line, the changes of every version after the one you have,
+from CHANGELOG.md (in English). Enter and Esc close the window without installing anything ("Not now"); "Download and install" starts
+the update. Help, Check for updates in the module list checks at any time and says when you already have the newest version.
+
+"Download and install" downloads the file of the release and checks its size and SHA-256 against the values GitHub gives for it. Then
+the program closes as with Exit (it asks first if operations are still running) and a small window, "DSM Access – installing an
+update", says what is happening. A copy installed with the installer is updated by the new installer, without windows or questions; a
+copy from the ZIP file gets the files of the new ZIP file in its folder, and other files there, such as a `Languages` folder, stay. The
+program then starts again, and the sign-in window says whether the installation succeeded. If it failed, the previous version stays and
+the message says why.
+
+In the program settings window (Ctrl+comma in the module list) you can turn off "Check for updates when the program starts" and choose
+the update channel: "Stable" offers releases only; "Beta (test versions)" also offers versions marked as pre-releases on GitHub, which
+come before a release and may contain errors. Neither channel offers a version older than the one you have.
 
 ## First start
 
@@ -133,9 +178,12 @@ column header says how the list is sorted.
 - An accepted certificate is bound to the NAS address and port. It is deleted with the last saved profile that uses that address; a
   renewed certificate has a new fingerprint and is checked again. A certificate accepted without saving a profile stays in Credential
   Manager; you can delete it there.
-- Program settings (currently the interface language) are in %APPDATA%\DSMAccess\settings.json.
-- The program collects no telemetry data, shows no advertising and does not check for updates. It connects only to your NAS and, for
-  QuickConnect IDs, to Synology's QuickConnect servers.
+- Program settings (the interface language, the check for updates at start and the update channel) are in
+  %APPDATA%\DSMAccess\settings.json.
+- An update is downloaded into a folder `DSMAccess-update-<number>` in %TEMP%, which is deleted after the installation. If the installer
+  fails, its log stays in %TEMP% as `DSMAccess-setup-<version>-<date>.log`, and the message names it.
+- The program collects no telemetry data and shows no advertising. It connects only to your NAS, for QuickConnect IDs to Synology's
+  QuickConnect servers, and to GitHub for updates (see "Updates"). The update check sends nothing but the name and version of the program.
 
 ## Language
 
@@ -143,11 +191,17 @@ The interface follows the Windows display language: Polish on a Polish system, E
 "Interface language" in the sign-in window or in the program settings window (Ctrl+comma in the module list). The change takes effect
 after the program is restarted.
 
+The texts of the program are in language files, one per language. A translation into another language can be tried out without
+building the program, by putting its file into a `Languages` folder next to dsm-access.exe; [TRANSLATING.md](TRANSLATING.md) explains how
+to write one.
+
 ## Known limitations
 
-- Windows x64 only. There is no ARM64 build and no installer.
-- The executable is not code-signed, so SmartScreen warns on first start.
-- The program does not update itself; check the Releases page for new versions and [CHANGELOG.md](CHANGELOG.md) for what changed.
+- Windows x64 only. There is no ARM64 build.
+- The program and the installer are not code-signed, so SmartScreen warns on first start.
+- Version 1.0.0 has no update check; from it, the next version has to be installed by hand once. A downloaded update is checked against
+  the SHA-256 that GitHub gives for the file: this shows that it arrived whole from the release, not who built it, because the files are
+  not signed.
 - The program was tested against DSM 7.4. Other DSM 7 versions are expected to work but are not tested. Online DSM update was not tested on
   a real NAS with a pending update.
 - Processes and services in System and storage are read-only, because the DSM API does not allow ending them.

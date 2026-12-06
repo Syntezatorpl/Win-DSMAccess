@@ -4,6 +4,20 @@ This file lists the changes in each released version of DSM Access for Windows, 
 
 ## Unreleased
 
+- An installer, `Win-DSMAccess_<version>_x64_setup.exe`, next to the ZIP file. It installs the program for the current Windows user,
+  into %LOCALAPPDATA%\Programs\DSM Access, without administrator rights, with a Start menu shortcut, an optional desktop shortcut and
+  an uninstaller. When the .NET Desktop Runtime 10.0 for x64 is missing, it offers to download Microsoft's installer, runs it only with
+  a valid Microsoft signature, and otherwise offers the .NET download page.
+- The texts of the interface are in language files, one per language (`en.ini`, `pl.ini`), built into the program. A `Languages`
+  folder next to dsm-access.exe can add a language or change texts without building the program. A text that is missing or broken
+  in a translation is shown in English. See [TRANSLATING.md](TRANSLATING.md).
+- Updates of the program from its GitHub releases. At start, and with Help, Check for updates, the program looks for a newer version and
+  shows the changes of every version after yours in a text box you can read line by line. "Download and install" downloads the file,
+  checks its size and SHA-256 against the values GitHub gives, closes the program, installs the update without questions (by the
+  installer, or by replacing the files of a copy from the ZIP file) and starts the program again, which says whether the installation
+  succeeded. Enter and Esc in the update window never start a download.
+- Program settings: "Check for updates when the program starts" (on by default) and the update channel, Stable or Beta (test versions
+  released as pre-releases).
 - Files: Open and Download are now two commands. Open (Enter) opens a file in the program Windows uses for its type, from a copy in
   %TEMP%\DSMAccess\Opened, and the changes saved in that program are uploaded back to the NAS. Download (Ctrl+S) saves the selected
   items on this computer, as before.

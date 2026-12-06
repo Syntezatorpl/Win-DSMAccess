@@ -17,54 +17,54 @@ internal static partial class Strings
 
     public static string OpKind(OperationKind kind) => kind switch
     {
-        OperationKind.Download => T("Pobieranie", "Download"),
-        OperationKind.Upload => T("Wysyłanie", "Upload"),
-        OperationKind.Copy => T("Kopiowanie", "Copy"),
-        OperationKind.Move => T("Przenoszenie", "Move"),
-        OperationKind.Delete => T("Usuwanie", "Delete"),
-        OperationKind.Compress => T("Kompresja", "Compression"),
-        OperationKind.Save => T("Zapisywanie zmian", "Saving changes"),
-        _ => T("Rozpakowywanie", "Extraction"),
+        OperationKind.Download => L("OpKind.Download"),
+        OperationKind.Upload => L("OpKind.Upload"),
+        OperationKind.Copy => L("OpKind.Copy"),
+        OperationKind.Move => L("OpKind.Move"),
+        OperationKind.Delete => L("OpKind.Delete"),
+        OperationKind.Compress => L("OpKind.Compress"),
+        OperationKind.Save => L("OpKind.Save"),
+        _ => L("OpKind.Other"),
     };
 
-    public static string OpState(OperationSnapshot s) => s.Checking ? T("Sprawdzanie stanu", "Checking") : s.State switch
+    public static string OpState(OperationSnapshot s) => s.Checking ? L("OpState.1") : s.State switch
     {
-        OperationState.Queued => T("W kolejce", "Queued"),
-        OperationState.Running => T("Trwa", "Running"),
-        OperationState.CancelRequested => T("Wysłano żądanie anulowania", "Cancellation requested"),
-        OperationState.Succeeded => T("Zakończono", "Completed"),
-        OperationState.PartiallySucceeded => T("Zakończono częściowo", "Partially completed"),
-        OperationState.Failed when OperationsUi.KeptAllExisting(s) => T("Pominięto", "Skipped"),
-        OperationState.Failed => T("Niepowodzenie", "Failed"),
-        OperationState.CancelledConfirmed => T("Anulowano", "Cancelled"),
-        _ => T("Wynik nieznany", "Outcome unknown"),
+        OperationState.Queued => L("OpState.Queued"),
+        OperationState.Running => L("OpState.Running"),
+        OperationState.CancelRequested => L("OpState.CancelRequested"),
+        OperationState.Succeeded => L("OpState.Succeeded"),
+        OperationState.PartiallySucceeded => L("OpState.PartiallySucceeded"),
+        OperationState.Failed when OperationsUi.KeptAllExisting(s) => L("OpState.Failed"),
+        OperationState.Failed => L("OpState.Failed_2"),
+        OperationState.CancelledConfirmed => L("OpState.CancelledConfirmed"),
+        _ => L("OpState.Other"),
     };
 
     public static string OpItemOutcome(OperationItemOutcome outcome) => outcome switch
     {
-        OperationItemOutcome.Succeeded => T("potwierdzono", "confirmed"),
-        OperationItemOutcome.Failed => T("niepowodzenie", "failed"),
-        OperationItemOutcome.Interrupted => T("przerwano w trakcie przesyłania", "interrupted during the transfer"),
-        OperationItemOutcome.NotAttempted => T("nie podjęto", "not attempted"),
-        OperationItemOutcome.Skipped => T("pominięto", "skipped"),
-        _ => T("wynik nieznany", "outcome unknown"),
+        OperationItemOutcome.Succeeded => L("OpItemOutcome.Succeeded"),
+        OperationItemOutcome.Failed => L("OpItemOutcome.Failed"),
+        OperationItemOutcome.Interrupted => L("OpItemOutcome.Interrupted"),
+        OperationItemOutcome.NotAttempted => L("OpItemOutcome.NotAttempted"),
+        OperationItemOutcome.Skipped => L("OpItemOutcome.Skipped"),
+        _ => L("OpItemOutcome.Other"),
     };
 
     /// <summary>"Kopiowanie do /dest" – the operation and its frozen target in a few words.</summary>
     public static string OpPhrase(OperationTarget t)
     {
         var first = t.Sources.Count > 0 ? t.Sources[0] : string.Empty;
-        var more = t.Sources.Count > 1 ? T($" (i jeszcze {t.Sources.Count - 1})", $" (and {t.Sources.Count - 1} more)") : string.Empty;
+        var more = t.Sources.Count > 1 ? L("OpPhrase.1", ("more", t.Sources.Count - 1)) : string.Empty;
         return t.Kind switch
         {
-            OperationKind.Download => T($"Pobieranie {first}{more} do {t.Destination}", $"Download of {first}{more} to {t.Destination}"),
-            OperationKind.Upload => T($"Wysyłanie {first}{more} do {t.Destination}", $"Upload of {first}{more} to {t.Destination}"),
-            OperationKind.Copy => T($"Kopiowanie {first}{more} do {t.Destination}", $"Copy of {first}{more} to {t.Destination}"),
-            OperationKind.Move => T($"Przenoszenie {first}{more} do {t.Destination}", $"Move of {first}{more} to {t.Destination}"),
-            OperationKind.Delete => T($"Usuwanie {first}{more}", $"Deletion of {first}{more}"),
-            OperationKind.Compress => T($"Kompresja {first}{more} do {t.Destination}", $"Compression of {first}{more} into {t.Destination}"),
-            OperationKind.Save => T($"Zapisywanie zmian w {first} na NAS-ie", $"Saving changes to {first} on the NAS"),
-            _ => T($"Rozpakowywanie {first} do {t.Destination}", $"Extraction of {first} to {t.Destination}"),
+            OperationKind.Download => L("OpPhrase.Download", ("first", first), ("more", more), ("destination", t.Destination)),
+            OperationKind.Upload => L("OpPhrase.Upload", ("first", first), ("more", more), ("destination", t.Destination)),
+            OperationKind.Copy => L("OpPhrase.Copy", ("first", first), ("more", more), ("destination", t.Destination)),
+            OperationKind.Move => L("OpPhrase.Move", ("first", first), ("more", more), ("destination", t.Destination)),
+            OperationKind.Delete => L("OpPhrase.Delete", ("first", first), ("more", more)),
+            OperationKind.Compress => L("OpPhrase.Compress", ("first", first), ("more", more), ("destination", t.Destination)),
+            OperationKind.Save => L("OpPhrase.Save", ("first", first)),
+            _ => L("OpPhrase.Other", ("first", first), ("destination", t.Destination)),
         };
     }
 
@@ -75,10 +75,10 @@ internal static partial class Strings
     public static string OpTargetCell(OperationTarget t)
     {
         var first = t.Sources.Count > 0 ? t.Sources[0] : string.Empty;
-        var more = t.Sources.Count > 1 ? T($" (i jeszcze {t.Sources.Count - 1})", $" (and {t.Sources.Count - 1} more)") : string.Empty;
+        var more = t.Sources.Count > 1 ? L("OpTargetCell.1", ("more", t.Sources.Count - 1)) : string.Empty;
         return t.Kind is OperationKind.Delete or OperationKind.Save || string.IsNullOrEmpty(t.Destination)
             ? first + more
-            : T($"{first}{more} do {t.Destination}", $"{first}{more} to {t.Destination}");
+            : L("OpTargetCell.2", ("first", first), ("more", more), ("destination", t.Destination));
     }
 
     public static string OpTitle(OperationSnapshot s) => OpKind(s.Target.Kind) + " – " + OpState(s);
@@ -91,7 +91,7 @@ internal static partial class Strings
     {
         var sources = s.Target.Sources;
         var name = sources.Count > 0 ? ShortName(sources[0]) : string.Empty;
-        var more = sources.Count > 1 ? T($" (i jeszcze {sources.Count - 1})", $" (and {sources.Count - 1} more)") : string.Empty;
+        var more = sources.Count > 1 ? L("OpListItem", ("more", sources.Count - 1)) : string.Empty;
         return $"{OpKind(s.Target.Kind)} {name}{more}: {OpState(s)}";
     }
 
@@ -109,20 +109,20 @@ internal static partial class Strings
     {
         if (s.Checking)
         {
-            return T("Sprawdzanie stanu zadania…", "Checking the task status…");
+            return L("OpProgress.1");
         }
 
         switch (s.State)
         {
             case OperationState.Queued:
-                return T("Oczekiwanie na rozpoczęcie…", "Waiting to start…");
+                return L("OpProgress.2");
             case OperationState.CancelRequested:
                 return s.Target.ChangesNas && s.Target.Kind is not (OperationKind.Upload or OperationKind.Save)
-                    ? T("Wysłano żądanie anulowania. Oczekiwanie na potwierdzenie NAS-a…", "Cancellation requested. Waiting for the NAS to confirm…")
-                    : T("Wysłano żądanie anulowania. Zatrzymywanie transferu…", "Cancellation requested. Stopping the transfer…");
+                    ? L("OpProgress.3")
+                    : L("OpProgress.4");
         }
 
-        return MeasuredProgress(s.Progress) ?? T("Trwa. NAS nie podaje postępu.", "Running. The NAS reports no progress.");
+        return MeasuredProgress(s.Progress) ?? L("OpProgress.5");
     }
 
     private static string? MeasuredProgress(OperationProgress? p)
@@ -135,26 +135,26 @@ internal static partial class Strings
         var parts = new List<string>();
         if (p.Fraction is { } fraction)
         {
-            parts.Add(T($"Postęp: {Percent(fraction)}", $"Progress: {Percent(fraction)}"));
+            parts.Add(L("MeasuredProgress.1", ("percent", Percent(fraction))));
         }
 
         if (p.ProcessedBytes is { } bytes)
         {
             parts.Add(p.TotalBytes is { } total and > 0
-                ? T($"{FormatSize(bytes)} z {FormatSize(total)}", $"{FormatSize(bytes)} of {FormatSize(total)}")
-                : T($"przesłano {FormatSize(bytes)}", $"{FormatSize(bytes)} transferred"));
+                ? L("MeasuredProgress.2", ("bytes", FormatSize(bytes)), ("total", FormatSize(total)))
+                : L("MeasuredProgress.3", ("bytes", FormatSize(bytes))));
         }
 
         if (p.ProcessedItems is { } items)
         {
             parts.Add(p.TotalItems is { } count and > 0
-                ? T($"elementy: {items} z {count}", $"items: {items} of {count}")
-                : T($"elementy: {items}", $"items: {items}"));
+                ? L("MeasuredProgress.4", ("items", items), ("count", count))
+                : L("MeasuredProgress.5", ("items", items)));
         }
 
         if (!string.IsNullOrEmpty(p.CurrentItem))
         {
-            parts.Add(T($"bieżący element: {p.CurrentItem}", $"current item: {p.CurrentItem}"));
+            parts.Add(L("MeasuredProgress.6", ("currentItem", p.CurrentItem)));
         }
 
         return parts.Count == 0 ? null : string.Join(", ", parts) + ".";
@@ -181,7 +181,7 @@ internal static partial class Strings
         };
         if (s.State == OperationState.Succeeded && s.CancelWasRequested)
         {
-            text = T("Anulowanie nie zdążyło przed końcem operacji. ", "The cancellation came after the operation had ended. ") + text;
+            text = L("OpOutcome") + text;
         }
 
         return text;
@@ -199,16 +199,16 @@ internal static partial class Strings
     {
         var file = s.Target.Destination;
         var name = ShortName(file ?? string.Empty); // the success names the file only: the user has just chosen the folder, and the details keep the full path
-        var unchanged = T($" Pliku lokalnego {file} nie zmieniono.", $" The local file {file} was not changed.");
+        var unchanged = L("DownloadOutcome.1", ("file", file));
         return s.State switch
         {
             OperationState.Succeeded => s.Progress?.ProcessedBytes is { } bytes
-                ? T($"Pobrano {name} ({FormatSize(bytes)}).", $"Downloaded {name} ({FormatSize(bytes)}).")
-                : T($"Pobrano {name}.", $"Downloaded {name}."),
+                ? L("DownloadOutcome.Succeeded", ("name", name), ("bytes", FormatSize(bytes)))
+                : L("DownloadOutcome.Succeeded_2", ("name", name)),
             OperationState.CancelledConfirmed when s.Reason == OperationReason.SessionEnded =>
-                T("Pobieranie zatrzymano, bo sesja się zakończyła.", "The download was stopped because the session ended.") + unchanged,
-            OperationState.CancelledConfirmed => T("Pobieranie anulowane.", "Download cancelled.") + unchanged,
-            OperationState.Failed => T("Pobieranie nie powiodło się.", "The download failed.") + Why(s.Error) + unchanged,
+                L("DownloadOutcome.CancelledConfirmed") + unchanged,
+            OperationState.CancelledConfirmed => L("DownloadOutcome.CancelledConfirmed_2") + unchanged,
+            OperationState.Failed => L("DownloadOutcome.Failed") + Why(s.Error) + unchanged,
             _ => Unknown(s),
         };
     }
@@ -221,46 +221,38 @@ internal static partial class Strings
         var skipped = s.CountItems(OperationItemOutcome.Skipped);
         var interrupted = s.Items.FirstOrDefault(i => i.Outcome == OperationItemOutcome.Interrupted);
         var interruptedText = interrupted is null ? string.Empty
-            : T($" Wysyłanie pliku {interrupted.Name} przerwano; NAS nie ma go w całości.",
-                $" Sending {interrupted.Name} was interrupted; the NAS does not have all of it.");
+            : L("UploadOutcome.1", ("name", interrupted.Name));
         switch (s.State)
         {
             case OperationState.Succeeded:
-                return T($"Wysłano do {target}; NAS potwierdził wszystkie elementy: {confirmed}.",
-                    $"Uploaded to {target}; the NAS confirmed every item: {confirmed}.");
+                return L("UploadOutcome.2", ("target", target), ("confirmed", confirmed));
             case OperationState.PartiallySucceeded:
-                return T($"Wysyłanie zakończone częściowo: NAS potwierdził {confirmed} z {total} elementów w {target}.",
-                        $"Upload partially completed: the NAS confirmed {confirmed} of {total} items in {target}.")
+                return L("UploadOutcome.3", ("confirmed", confirmed), ("total", total), ("target", target))
                     + SkippedText(s) + NotDone(s) + Why(s.Error) + interruptedText;
             case OperationState.Failed when s.Reason != OperationReason.NotStarted && total > 0 && skipped == total:
-                return T($"Nic nie wysłano do {target}: pominięto wszystkie wybrane elementy.", $"Nothing was uploaded to {target}: every selected item was skipped.")
+                return L("UploadOutcome.4", ("target", target))
                     + SkippedText(s);
             case OperationState.Failed when s.Reason == OperationReason.NotStarted || total == 0:
-                return T($"Nie rozpoczęto wysyłania do {target}. Nic nie wysłano.", $"The upload to {target} did not start. Nothing was sent.") + Why(s.Error);
+                return L("UploadOutcome.5", ("target", target)) + Why(s.Error);
             case OperationState.Failed:
-                return T($"Wysyłanie do {target} nie powiodło się. NAS nie potwierdził żadnego elementu.",
-                    $"The upload to {target} failed. The NAS confirmed no item.") + Why(s.Error) + interruptedText + SkippedText(s);
+                return L("UploadOutcome.6", ("target", target)) + Why(s.Error) + interruptedText + SkippedText(s);
             case OperationState.CancelledConfirmed when !s.Sent:
-                return T("Wysyłanie anulowane, zanim cokolwiek wysłano.", "Upload cancelled before anything was sent.");
+                return L("UploadOutcome.7");
             case OperationState.CancelledConfirmed:
                 var why = s.Reason == OperationReason.SessionEnded
-                    ? T("Wysyłanie zatrzymano, bo sesja się zakończyła.", "The upload was stopped because the session ended.")
-                    : T("Wysyłanie anulowane.", "Upload cancelled.");
-                return why + T($" Wcześniej NAS potwierdził {confirmed} z {total} elementów; pozostają w {target}.",
-                    $" Before that the NAS confirmed {confirmed} of {total} items; they remain in {target}.") + interruptedText + SkippedText(s);
+                    ? L("UploadOutcome.8")
+                    : L("UploadOutcome.9");
+                return why + L("UploadOutcome.10", ("confirmed", confirmed), ("total", total), ("target", target)) + interruptedText + SkippedText(s);
             default:
                 var unknown = s.Items.FirstOrDefault(i => i.Outcome == OperationItemOutcome.Unknown);
                 return unknown is null
                     ? Unknown(s)
                     : (Redirected(unknown.Error ?? s.Error)
                         // A redirect may come before the whole file was read, so this text never says the file was sent completely.
-                        ? T($"Wynik wysyłania jest nieznany: na wysłanie pliku {unknown.Name} NAS odpowiedział przekierowaniem zamiast potwierdzenia.",
-                            $"The upload outcome is unknown: the NAS answered the upload of {unknown.Name} with a redirect instead of a confirmation.")
-                        : T($"Wynik wysyłania jest nieznany: plik {unknown.Name} wysłano w całości, ale NAS nie odpowiedział.",
-                            $"The upload outcome is unknown: the file {unknown.Name} was sent completely, but the NAS did not answer."))
+                        ? L("UploadOutcome.11", ("name", unknown.Name))
+                        : L("UploadOutcome.12", ("name", unknown.Name)))
                         + Why(unknown.Error ?? s.Error)
-                        + T($" Wysyłania nie powtórzono. NAS potwierdził {confirmed} z {total} elementów. Sprawdź folder {target}.",
-                            $" The upload was not repeated. The NAS confirmed {confirmed} of {total} items. Check the folder {target}.")
+                        + L("UploadOutcome.13", ("confirmed", confirmed), ("total", total), ("target", target))
                         + SkippedText(s);
         }
     }
@@ -272,45 +264,39 @@ internal static partial class Strings
     private static string SaveOutcome(OperationSnapshot s)
     {
         var file = s.Target.Sources.Count > 0 ? s.Target.Sources[0] : string.Empty;
-        var kept = T(" Zmiany są w kopii na tym komputerze.", " The changes are in the copy on this computer.");
-        var notCompleted = T(" Wysyłania pliku nie dokończono; sprawdź plik na NAS-ie.", " The file was not sent completely; check the file on the NAS.");
+        var kept = L("SaveOutcome.Kept");
+        var notCompleted = L("SaveOutcome.NotCompleted");
         switch (s.State)
         {
             case OperationState.Succeeded:
-                return T($"Zapisano zmiany w {file} na NAS-ie.", $"Saved the changes to {file} on the NAS.");
+                return L("SaveOutcome.1", ("file", file));
             case OperationState.Failed when s.Error is NasFileChangedException:
-                return T($"Nie zapisano zmian w {file}: plik na NAS-ie zmienił się, został usunięty lub przeniesiony od chwili otwarcia. Nic nie wysłano.",
-                        $"The changes to {file} were not saved: the file on the NAS was changed, deleted or moved since it was opened. Nothing was sent.")
-                    + kept + " " + ChooseInOpenedFiles;
+                return L("SaveOutcome.2", ("file", file)) + kept + " " + ChooseInOpenedFiles;
             case OperationState.Failed when s.Reason == OperationReason.NotStarted:
-                return T($"Nie zapisano zmian w {file}. Nic nie wysłano.", $"The changes to {file} were not saved. Nothing was sent.") + Why(s.Error) + kept;
+                return L("SaveOutcome.3", ("file", file)) + Why(s.Error) + kept;
             case OperationState.Failed:
-                return T($"Zapisywanie zmian w {file} nie powiodło się.", $"Saving the changes to {file} failed.") + Why(s.Error)
+                return L("SaveOutcome.4", ("file", file)) + Why(s.Error)
                     + (s.Items.Any(i => i.Outcome == OperationItemOutcome.Interrupted) ? notCompleted : string.Empty) + kept;
             case OperationState.CancelledConfirmed when !s.Sent:
-                return T($"Zapisywanie zmian w {file} anulowano, zanim cokolwiek wysłano.", $"Saving the changes to {file} was cancelled before anything was sent.") + kept;
+                return L("SaveOutcome.5", ("file", file)) + kept;
             case OperationState.CancelledConfirmed:
                 return (s.Reason == OperationReason.SessionEnded
-                        ? T($"Zapisywanie zmian w {file} zatrzymano, bo sesja się zakończyła.", $"Saving the changes to {file} was stopped because the session ended.")
-                        : T($"Zapisywanie zmian w {file} anulowano.", $"Saving the changes to {file} was cancelled."))
+                        ? L("SaveOutcome.6", ("file", file))
+                        : L("SaveOutcome.7", ("file", file)))
                     + notCompleted + kept;
             default:
                 var unknown = s.Items.FirstOrDefault(i => i.Outcome == OperationItemOutcome.Unknown);
                 return (unknown is not null && Redirected(unknown.Error ?? s.Error)
-                        ? T($"Wynik zapisywania zmian w {file} jest nieznany: zamiast potwierdzenia NAS odpowiedział przekierowaniem.",
-                            $"The outcome of saving the changes to {file} is unknown: instead of a confirmation, the NAS answered with a redirect.")
-                        : T($"Wynik zapisywania zmian w {file} jest nieznany: plik wysłano, ale NAS nie potwierdził zapisu.",
-                            $"The outcome of saving the changes to {file} is unknown: the file was sent, but the NAS did not confirm it."))
+                        ? L("SaveOutcome.8", ("file", file))
+                        : L("SaveOutcome.9", ("file", file)))
                     + Why(unknown?.Error ?? s.Error)
-                    + T(" Pliku nie wysłano ponownie. Sprawdź go na NAS-ie.", " The file was not sent again. Check it on the NAS.")
+                    + L("SaveOutcome.NotSentAgain")
                     + kept + " " + ChooseInOpenedFiles;
         }
     }
 
     /// <summary>Where the user decides about a copy that is not saved by itself.</summary>
-    private static string ChooseInOpenedFiles => T(
-        "Co zrobić z kopią, wybierzesz w oknie „Pliki otwarte z NAS-a” (Ctrl+E w module Pliki).",
-        "Choose what to do with the copy in \"Files opened from the NAS\" (Ctrl+E in Files).");
+    private static string ChooseInOpenedFiles => L("ChooseInOpenedFiles");
 
     /// <summary>The items not sent because of their local source, each with its reason.</summary>
     private static string SkippedText(OperationSnapshot s)
@@ -322,38 +308,31 @@ internal static partial class Strings
         }
 
         var listed = string.Join("; ", skipped.Take(ListedItems).Select(i => i.Error is null ? i.Name : i.Name + " – " + FileStationForm.ErrorText(i.Error)));
-        var rest = skipped.Count > ListedItems ? T($"; i jeszcze {skipped.Count - ListedItems}", $"; and {skipped.Count - ListedItems} more") : string.Empty;
-        return T($" Pominięto ({skipped.Count}): {listed}{rest}.", $" Skipped ({skipped.Count}): {listed}{rest}.");
+        var rest = skipped.Count > ListedItems ? L("SkippedText.1", ("more", skipped.Count - ListedItems)) : string.Empty;
+        return L("SkippedText.2", ("skippedCount", skipped.Count), ("listed", listed), ("rest", rest));
     }
 
     // ---------------------------------------------------------------- upload sources
 
     public static string UploadSkipReasonText(UploadSkipReason reason) => reason switch
     {
-        UploadSkipReason.Link => T("dowiązanie lub punkt połączenia; nie jest wysyłane",
-            "a link or junction; it is not uploaded"),
-        UploadSkipReason.Missing => T("nie istnieje", "does not exist"),
-        UploadSkipReason.Disappeared => T("zniknął w trakcie przygotowania lub wysyłania", "disappeared while being prepared or sent"),
-        UploadSkipReason.AccessDenied => T("brak dostępu", "access denied"),
-        UploadSkipReason.InUse => T("plik otwarty do zapisu w innym programie",
-            "the file is open for writing in another program"),
-        UploadSkipReason.OutsideSelection => T("wskazuje poza wybrany folder; folder zastąpiono dowiązaniem",
-            "points outside the selected folder; a folder was replaced by a link"),
-        UploadSkipReason.NotAFile => T("nie jest już zwykłym plikiem", "is no longer a regular file"),
-        UploadSkipReason.KeptExisting => T("zachowano istniejący plik o tej nazwie",
-            "the existing file of that name was kept"),
-        _ => T("nie można odczytać", "cannot be read"),
+        UploadSkipReason.Link => L("UploadSkipReasonText.Link"),
+        UploadSkipReason.Missing => L("UploadSkipReasonText.Missing"),
+        UploadSkipReason.Disappeared => L("UploadSkipReasonText.Disappeared"),
+        UploadSkipReason.AccessDenied => L("UploadSkipReasonText.AccessDenied"),
+        UploadSkipReason.InUse => L("UploadSkipReasonText.InUse"),
+        UploadSkipReason.OutsideSelection => L("UploadSkipReasonText.OutsideSelection"),
+        UploadSkipReason.NotAFile => L("UploadSkipReasonText.NotAFile"),
+        UploadSkipReason.KeptExisting => L("UploadSkipReasonText.KeptExisting"),
+        _ => L("UploadSkipReasonText.Other"),
     };
 
     /// <summary>A plan refused as a whole: why, and that nothing was sent (no part of the selection is uploaded on its own).</summary>
     public static string UploadPlanTooLarge(UploadPlanTooLargeException ex) => ex.Kind switch
     {
-        UploadPlanLimit.TotalBytes => T("Łączny rozmiar wybranych plików przekracza obsługiwany zakres. Nic nie wysłano.",
-            "The total size of the selected files is beyond the supported range. Nothing was sent."),
-        UploadPlanLimit.Depth => T($"Folder {ex.Path} jest zagnieżdżony głębiej niż {ex.Limit} poziomów. Nic nie wysłano; wyślij głębszą część osobno.",
-            $"The folder {ex.Path} is nested deeper than {ex.Limit} levels. Nothing was sent; upload the deeper part separately."),
-        _ => T($"Wybrano za dużo elementów naraz (limit: {ex.Limit}). Nic nie wysłano; wyślij mniejsze części.",
-            $"Too many items were selected at once (limit: {ex.Limit}). Nothing was sent; upload smaller parts."),
+        UploadPlanLimit.TotalBytes => L("UploadPlanTooLarge.TotalBytes"),
+        UploadPlanLimit.Depth => L("UploadPlanTooLarge.Depth", ("path", ex.Path), ("limit", ex.Limit)),
+        _ => L("UploadPlanTooLarge.Other", ("limit", ex.Limit)),
     };
 
     private static string NotDone(OperationSnapshot s)
@@ -365,8 +344,8 @@ internal static partial class Strings
         }
 
         var listed = string.Join(", ", missing.Take(ListedItems));
-        var rest = missing.Count > ListedItems ? T($" i jeszcze {missing.Count - ListedItems}", $" and {missing.Count - ListedItems} more") : string.Empty;
-        return T($" Niepotwierdzone: {listed}{rest}.", $" Not confirmed: {listed}{rest}.");
+        var rest = missing.Count > ListedItems ? L("NotDone.1", ("more", missing.Count - ListedItems)) : string.Empty;
+        return L("NotDone.2", ("listed", listed), ("rest", rest));
     }
 
     private static string TaskOutcome(OperationSnapshot s)
@@ -377,21 +356,19 @@ internal static partial class Strings
         return s.State switch
         {
             OperationState.Succeeded when s.ItemsReported =>
-                T($"{phrase}: NAS potwierdził wszystkie elementy ({confirmed}).", $"{phrase}: the NAS confirmed every item ({confirmed})."),
-            OperationState.Succeeded => T($"{phrase}: NAS zgłosił zakończenie bez błędu, bez wyników poszczególnych elementów.",
-                $"{phrase}: the NAS reported the task finished without an error, without results of individual items."),
-            OperationState.PartiallySucceeded => T($"{phrase}: NAS potwierdził {confirmed} z {total} elementów.", $"{phrase}: the NAS confirmed {confirmed} of {total} items.")
+                L("TaskOutcome.Succeeded", ("phrase", phrase), ("confirmed", confirmed)),
+            OperationState.Succeeded => L("TaskOutcome.Succeeded_2", ("phrase", phrase)),
+            OperationState.PartiallySucceeded => L("TaskOutcome.PartiallySucceeded", ("phrase", phrase), ("confirmed", confirmed), ("total", total))
                 + NotDone(s) + Why(s.Error),
             OperationState.Failed when s.Reason == OperationReason.NotStarted || !s.ItemsReported =>
-                T($"{phrase}: nie rozpoczęto.", $"{phrase}: did not start.") + Why(s.Error),
-            OperationState.Failed => T($"{phrase}: NAS nie potwierdził żadnego elementu.", $"{phrase}: the NAS confirmed no item.") + Why(s.Error),
+                L("TaskOutcome.Failed", ("phrase", phrase)) + Why(s.Error),
+            OperationState.Failed => L("TaskOutcome.Failed_2", ("phrase", phrase)) + Why(s.Error),
             OperationState.CancelledConfirmed when !s.Sent =>
-                T($"{phrase}: anulowano przed wysłaniem do NAS-a. Nic nie zmieniono.", $"{phrase}: cancelled before anything was sent to the NAS. Nothing was changed."),
+                L("TaskOutcome.CancelledConfirmed", ("phrase", phrase)),
             OperationState.CancelledConfirmed when s.ItemsReported =>
-                T($"{phrase}: anulowano. Wcześniej NAS potwierdził {confirmed} z {total} elementów.", $"{phrase}: cancelled. Before that the NAS confirmed {confirmed} of {total} items."),
+                L("TaskOutcome.CancelledConfirmed_2", ("phrase", phrase), ("confirmed", confirmed), ("total", total)),
             OperationState.CancelledConfirmed =>
-                T($"{phrase}: NAS potwierdził zatrzymanie. Elementy przetworzone wcześniej pozostają zmienione.",
-                    $"{phrase}: the NAS confirmed the stop. Items processed before it remain changed."),
+                L("TaskOutcome.CancelledConfirmed_3", ("phrase", phrase)),
             _ => Unknown(s),
         };
     }
@@ -400,63 +377,52 @@ internal static partial class Strings
     private static string Unknown(OperationSnapshot s)
     {
         var phrase = OpPhrase(s.Target);
-        var mayRun = T(" Zadanie może nadal trwać na NAS-ie.", " The task may still be running on the NAS.");
+        var mayRun = L("Unknown.1");
         var text = s.Reason switch
         {
             OperationReason.RequestUnconfirmed when s.Items.FirstOrDefault(i => i.Outcome == OperationItemOutcome.Unknown) is { } item =>
                 (Redirected(item.Error ?? s.Error)
-                    ? T($"{phrase}: wynik nieznany. Zamiast potwierdzenia NAS odpowiedział na polecenie dla {item.Name} przekierowaniem; ",
-                        $"{phrase}: outcome unknown. Instead of a confirmation, the NAS answered the request for {item.Name} with a redirect; ")
-                    : T($"{phrase}: wynik nieznany. NAS nie odpowiedział na polecenie dla {item.Name}; ",
-                        $"{phrase}: outcome unknown. The NAS did not answer the request for {item.Name}; "))
-                + T("nie wiadomo, czy zostało wykonane. Polecenia nie powtórzono.", "it is unknown whether it was carried out. The request was not repeated.")
+                    ? L("Unknown.2", ("phrase", phrase), ("name", item.Name))
+                    : L("Unknown.3", ("phrase", phrase), ("name", item.Name)))
+                + L("Unknown.RequestUnconfirmed")
                 + Why(item.Error ?? s.Error),
             OperationReason.RequestUnconfirmed =>
                 (Redirected(s.Error)
-                    ? T($"{phrase}: wynik nieznany. Zamiast potwierdzenia NAS odpowiedział na polecenie rozpoczęcia przekierowaniem; ",
-                        $"{phrase}: outcome unknown. Instead of a confirmation, the NAS answered the start request with a redirect; ")
-                    : T($"{phrase}: wynik nieznany. NAS nie odpowiedział na polecenie rozpoczęcia; ",
-                        $"{phrase}: outcome unknown. The NAS did not answer the start request; "))
-                + T("nie wiadomo, czy zadanie się rozpoczęło. Polecenia nie powtórzono. Sprawdź folder albo zadania w tle File Station.",
-                    "it is unknown whether the task started. The request was not repeated. Check the folder or the File Station background tasks.")
+                    ? L("Unknown.5", ("phrase", phrase))
+                    : L("Unknown.6", ("phrase", phrase)))
+                + L("Unknown.RequestUnconfirmed_2")
                 + Why(s.Error),
             OperationReason.TaskIdMissing =>
-                T($"{phrase}: wynik nieznany. NAS przyjął polecenie bez identyfikatora zadania, więc nie da się go śledzić.",
-                    $"{phrase}: outcome unknown. The NAS accepted the request but returned no task id, so the task cannot be followed."),
+                L("Unknown.TaskIdMissing", ("phrase", phrase)),
             OperationReason.TaskNoLongerAvailable =>
-                T($"{phrase}: zadanie nie jest już dostępne na NAS-ie; wynik wymaga sprawdzenia.",
-                    $"{phrase}: the task is no longer available on the NAS; its outcome needs to be checked.")
-                + (s.CancelWasRequested ? T(" Zatrzymanie nie zostało potwierdzone.", " The stop was not confirmed.") : string.Empty),
+                L("Unknown.TaskNoLongerAvailable", ("phrase", phrase))
+                + (s.CancelWasRequested ? L("Unknown.10") : string.Empty),
             OperationReason.StatusUnavailable =>
-                T($"{phrase}: nie udało się odczytać stanu zadania.", $"{phrase}: the task status could not be read.") + Why(s.Error) + mayRun,
+                L("Unknown.StatusUnavailable", ("phrase", phrase)) + Why(s.Error) + mayRun,
             OperationReason.StatusError =>
-                T($"{phrase}: NAS odpowiedział błędem przy odczycie stanu zadania.", $"{phrase}: the NAS answered the status request with an error.")
-                + Why(s.Error) + T(" Zadanie mogło się nie powieść albo nadal trwać.", " The task may have failed or may still be running."),
+                L("Unknown.StatusError", ("phrase", phrase))
+                + Why(s.Error) + L("Unknown.StatusError_2"),
             OperationReason.StopNotConfirmed =>
-                T($"{phrase}: wysłano żądanie zatrzymania, ale NAS go nie potwierdził.", $"{phrase}: a stop request was sent, but the NAS did not confirm it.")
+                L("Unknown.StopNotConfirmed", ("phrase", phrase))
                 + Why(s.Error) + mayRun,
             OperationReason.EndedAfterStopRequest =>
-                T($"{phrase}: zadanie zakończyło się po żądaniu zatrzymania. NAS nie podaje, czy zostało zatrzymane, czy dokończone.",
-                    $"{phrase}: the task ended after the stop request. The NAS does not say whether it was stopped or completed."),
+                L("Unknown.EndedAfterStopRequest", ("phrase", phrase)),
             OperationReason.NoProgress =>
-                T($"{phrase}: brak postępu przez {Duration(TaskTrackingPolicy.Default.NoProgressLimit)}; śledzenie przerwano.",
-                    $"{phrase}: no progress for {Duration(TaskTrackingPolicy.Default.NoProgressLimit)}; following stopped.") + mayRun,
+                L("Unknown.NoProgress", ("phrase", phrase), ("noProgressLimit", Duration(TaskTrackingPolicy.Default.NoProgressLimit))) + mayRun,
             OperationReason.TrackingDeadline =>
-                T($"{phrase}: śledzenie przerwano po {Duration(TaskTrackingPolicy.Default.Deadline)}.",
-                    $"{phrase}: following stopped after {Duration(TaskTrackingPolicy.Default.Deadline)}.") + mayRun,
+                L("Unknown.TrackingDeadline", ("phrase", phrase), ("deadline", Duration(TaskTrackingPolicy.Default.Deadline))) + mayRun,
             OperationReason.SessionEnded =>
-                T($"{phrase}: sesja zakończyła się przed poznaniem wyniku. Zadanie na NAS-ie mogło być kontynuowane.",
-                    $"{phrase}: the session ended before the outcome was known. The NAS task may have continued."),
-            _ => T($"{phrase}: wystąpił nieoczekiwany błąd programu; wynik nieznany.", $"{phrase}: an unexpected program error occurred; outcome unknown.") + Why(s.Error),
+                L("Unknown.SessionEnded", ("phrase", phrase)),
+            _ => L("Unknown.Other", ("phrase", phrase)) + Why(s.Error),
         };
 
         if (s.TaskId is { } id)
         {
-            text += T($" Identyfikator zadania: {id}.", $" Task id: {id}.");
+            text += L("Unknown.20", ("id", id));
             if (s.Reason is OperationReason.StatusUnavailable or OperationReason.StatusError or OperationReason.StopNotConfirmed
                 or OperationReason.NoProgress or OperationReason.TrackingDeadline or OperationReason.InternalError)
             {
-                text += T(" Użyj „Sprawdź ponownie”.", " Use \"Check again\".");
+                text += L("Unknown.21");
             }
         }
 
@@ -464,8 +430,8 @@ internal static partial class Strings
     }
 
     private static string Duration(TimeSpan span) => span.TotalHours >= 1
-        ? T($"{span.TotalHours:0} godz.", $"{span.TotalHours:0} h")
-        : T($"{span.TotalMinutes:0} min", $"{span.TotalMinutes:0} min");
+        ? L("Duration.1", ("hours", span.TotalHours))
+        : L("Duration.2", ("minutes", span.TotalMinutes));
 
     // ---------------------------------------------------------------- details (inspect)
 
@@ -473,48 +439,48 @@ internal static partial class Strings
     {
         var lines = new List<string>
         {
-            T($"Operacja: {OpKind(s.Target.Kind)}", $"Operation: {OpKind(s.Target.Kind)}"),
-            T($"Źródło: {string.Join(", ", s.Target.Sources.Take(ListedItems))}", $"Source: {string.Join(", ", s.Target.Sources.Take(ListedItems))}")
-                + (s.Target.Sources.Count > ListedItems ? T($" i jeszcze {s.Target.Sources.Count - ListedItems}", $" and {s.Target.Sources.Count - ListedItems} more") : string.Empty),
+            L("OpDetails.1", ("kind", OpKind(s.Target.Kind))),
+            L("OpDetails.2", ("sources", string.Join(", ", s.Target.Sources.Take(ListedItems))))
+                + (s.Target.Sources.Count > ListedItems ? L("OpDetails.3", ("more", s.Target.Sources.Count - ListedItems)) : string.Empty),
         };
         if (s.Target.Destination is { } destination)
         {
-            lines.Add(T($"Cel: {destination}", $"Target: {destination}"));
+            lines.Add(L("OpDetails.4", ("destination", destination)));
         }
 
-        lines.Add(T($"Stan: {OpState(s)}", $"State: {OpState(s)}"));
+        lines.Add(L("OpDetails.5", ("state", OpState(s))));
         if (s.TaskId is { } id)
         {
-            lines.Add(T($"Identyfikator zadania NAS: {id}", $"NAS task id: {id}"));
+            lines.Add(L("OpDetails.6", ("id", id)));
         }
 
         if (MeasuredProgress(s.Progress) is { } progress)
         {
             var at = s.ProgressAt is { } when ? when.ToLocalTime().ToString("T", CultureInfo.CurrentCulture) : string.Empty;
-            lines.Add(T($"Ostatni zmierzony postęp ({at}): {progress}", $"Last measured progress ({at}): {progress}"));
+            lines.Add(L("OpDetails.7", ("at", at), ("progress", progress)));
         }
 
         lines.Add(s.IsActive
-            ? T($"Teraz: {OpProgress(s)}", $"Now: {OpProgress(s)}") // no result yet
-            : T($"Wynik: {OpOutcome(s)}", $"Result: {OpOutcome(s)}"));
+            ? L("OpDetails.8", ("progress", OpProgress(s))) // no result yet
+            : L("OpDetails.9", ("outcome", OpOutcome(s))));
         if (s.Items.Count > 0)
         {
-            lines.Add(T("Elementy:", "Items:"));
+            lines.Add(L("OpDetails.10"));
             lines.AddRange(s.Items.Take(50).Select(i => $"- {i.Name}: {OpItemOutcome(i.Outcome)}" + (i.Error is null ? string.Empty : " (" + FileStationForm.ErrorText(i.Error) + ")")));
             if (s.Items.Count > 50)
             {
-                lines.Add(T($"… i jeszcze {s.Items.Count - 50}", $"… and {s.Items.Count - 50} more"));
+                lines.Add(L("OpDetails.11", ("more", s.Items.Count - 50)));
             }
         }
         else if (!s.ItemsReported && s.Target.Kind is not (OperationKind.Download or OperationKind.Upload or OperationKind.Save))
         {
-            lines.Add(T("Wyniki poszczególnych elementów: NAS ich nie podaje.", "Results of individual items: not reported by the NAS."));
+            lines.Add(L("OpDetails.12"));
         }
 
-        lines.Add(T($"Rozpoczęto: {s.CreatedAt.ToLocalTime().ToString("G", CultureInfo.CurrentCulture)}", $"Started: {s.CreatedAt.ToLocalTime().ToString("G", CultureInfo.CurrentCulture)}"));
+        lines.Add(L("OpDetails.13", ("started", s.CreatedAt.ToLocalTime().ToString("G", CultureInfo.CurrentCulture))));
         if (s.EndedAt is { } ended)
         {
-            lines.Add(T($"Zakończono: {ended.ToLocalTime().ToString("G", CultureInfo.CurrentCulture)}", $"Ended: {ended.ToLocalTime().ToString("G", CultureInfo.CurrentCulture)}"));
+            lines.Add(L("OpDetails.14", ("ended", ended.ToLocalTime().ToString("G", CultureInfo.CurrentCulture))));
         }
 
         return string.Join(Environment.NewLine, lines);
@@ -522,76 +488,58 @@ internal static partial class Strings
 
     // ---------------------------------------------------------------- starts, conflicts, exit
 
-    public static string OpStartedOnNas(OperationTarget t) => T(
-        $"{OpPhrase(t)}: trwa na NAS-ie. Lista operacji: Ctrl+Shift+T.",
-        $"{OpPhrase(t)}: running on the NAS. Operation list: Ctrl+Shift+T.");
+    public static string OpStartedOnNas(OperationTarget t) => L("OpStartedOnNas", ("phrase", OpPhrase(t)));
 
-    public static string OpConflictActive(OperationSnapshot other) => T(
-        $"Nie uruchomiono: trwa już operacja na tych samych elementach ({OpPhrase(other.Target)}). Lista operacji: Ctrl+Shift+T.",
-        $"Not started: an operation on the same items is already running ({OpPhrase(other.Target)}). Operation list: Ctrl+Shift+T.");
+    public static string OpConflictActive(OperationSnapshot other) => L("OpConflictActive", ("target", OpPhrase(other.Target)));
 
-    public static string OpConflictUncertainTitle => T("Wynik wcześniejszej operacji jest nieznany", "Outcome of an earlier operation is unknown");
+    public static string OpConflictUncertainTitle => L("OpConflictUncertainTitle");
 
-    public static string OpConflictUncertainQuestion(OperationSnapshot other) => T(
-        $"Wcześniejsza operacja na tych samych elementach ma nieznany wynik i może nadal trwać na NAS-ie:{Environment.NewLine}{OpOutcome(other)}{Environment.NewLine}{Environment.NewLine}Uruchomić nową operację mimo to?",
-        $"An earlier operation on these items has an unknown outcome and may still be running on the NAS:{Environment.NewLine}{OpOutcome(other)}{Environment.NewLine}{Environment.NewLine}Start the new operation anyway?");
+    public static string OpConflictUncertainQuestion(OperationSnapshot other) => L("OpConflictUncertainQuestion", ("otherOutcome", OpOutcome(other)));
 
-    public static string OpShuttingDown => T("Sesja się kończy; nowej operacji nie uruchomiono.", "The session is ending; no new operation was started.");
+    public static string OpShuttingDown => L("OpShuttingDown");
 
-    public static string OpExitTitle => T("Trwające operacje", "Operations in progress");
+    public static string OpExitTitle => L("OpExitTitle");
 
-    public static string OpExitQuestion(IReadOnlyList<OperationSnapshot> active) => T(
-        $"Trwają operacje ({active.Count}):{Environment.NewLine}{List(active)}{Environment.NewLine}{Environment.NewLine}" +
-        "Zakończenie sesji zatrzyma pobieranie i wysyłanie; wysyłany właśnie plik może nie dotrzeć na NAS. " +
-        "Zadania na NAS-ie trwają dalej, bez śledzenia." +
-        $"{Environment.NewLine}{Environment.NewLine}Zakończyć sesję?",
-        $"Operations in progress ({active.Count}):{Environment.NewLine}{List(active)}{Environment.NewLine}{Environment.NewLine}" +
-        "Ending the session stops downloads and uploads; a file being uploaded right now may not reach the NAS. " +
-        "NAS tasks go on, without being followed." +
-        $"{Environment.NewLine}{Environment.NewLine}End the session?");
+    public static string OpExitQuestion(IReadOnlyList<OperationSnapshot> active) => L("OpExitQuestion", ("activeCount", active.Count), ("active", List(active)));
 
     private static string List(IReadOnlyList<OperationSnapshot> operations) =>
         string.Join(Environment.NewLine, operations.Take(ListedItems).Select(o => "- " + OpPhrase(o.Target) + " (" + OpState(o) + ")"));
 
-    public static string OpModuleClosedNotice(int count) => T(
-        $"Operacje nadal trwają: {count}. Lista operacji: Ctrl+Shift+T.",
-        $"Operations are still running: {count}. Operation list: Ctrl+Shift+T.");
+    public static string OpModuleClosedNotice(int count) => L("OpModuleClosedNotice", ("count", count));
 
     // ---------------------------------------------------------------- operation list and preview
 
-    public static string MenuOperations => T("Op&eracje", "O&perations");
-    public static string MenuOperationList => T("&Lista operacji…", "Operation &list…");
-    public static string FsOperations => T("Operacje &programu…", "Program &operations…");
+    public static string MenuOperations => L("MenuOperations");
+    public static string MenuOperationList => L("MenuOperationList");
+    public static string FsOperations => L("FsOperations");
 
-    public static string OpsTitle => T("Operacje programu", "Program operations");
-    public static string OpsListLabel => T("&Operacje tej sesji:", "&Operations of this session:");
+    public static string OpsTitle => L("OpsTitle");
+    public static string OpsListLabel => L("OpsListLabel");
     public static string OpsListName => NameOf(OpsListLabel);
-    public static string OpsListDescription => T(
-        "Także operacje uruchomione w zamkniętych oknach.",
-        "Also operations started from closed windows.");
-    public static string OpsColOperation => T("Operacja", "Operation");
-    public static string OpsColTarget => T("Cel", "Target");
-    public static string OpsColState => T("Stan", "State");
-    public static string OpsColProgress => T("Postęp", "Progress");
-    public static string OpsDetailsLabel => T("&Szczegóły operacji:", "Operation &details:");
+    public static string OpsListDescription => L("OpsListDescription");
+    public static string OpsColOperation => L("OpsColOperation");
+    public static string OpsColTarget => L("OpsColTarget");
+    public static string OpsColState => L("OpsColState");
+    public static string OpsColProgress => L("OpsColProgress");
+    public static string OpsDetailsLabel => L("OpsDetailsLabel");
     public static string OpsDetailsName => NameOf(OpsDetailsLabel);
-    public static string OpsShowPreview => T("&Pokaż podgląd", "Show &preview");
+    public static string OpsShowPreview => L("OpsShowPreview");
     public static string OpsShowPreviewName => Plain(OpsShowPreview);
-    public static string OpsCancel => T("&Anuluj operację", "&Cancel operation");
+    public static string OpsCancel => L("OpsCancel");
     public static string OpsCancelName => Plain(OpsCancel);
-    public static string OpsReconcile => T("Sprawdź &ponownie", "Check &again");
+    public static string OpsReconcile => L("OpsReconcile");
     public static string OpsReconcileName => Plain(OpsReconcile);
-    public static string OpsReconcileDescription => T("Odczytuje stan zadania; nie powtarza polecenia.", "Reads the task status; does not repeat the request.");
-    public static string OpsEmpty => T("Brak operacji w tej sesji.", "No operations in this session yet.");
-    public static string OpsNothingSelected => T("Najpierw wybierz operację z listy.", "Select an operation in the list first.");
-    public static string OpsCancelSent => T("Wysłano żądanie anulowania.", "Cancellation requested.");
-    public static string OpsCannotCancel => T("Tej operacji nie można już anulować.", "This operation can no longer be cancelled.");
-    public static string OpsReconcileStarted => T("Sprawdzanie stanu zadania…", "Checking the task status…");
-    public static string OpsCannotReconcile => T("Stanu tej operacji nie można sprawdzić ponownie.", "The state of this operation cannot be checked again.");
+    public static string OpsReconcileDescription => L("OpsReconcileDescription");
+    public static string OpsEmpty => L("OpsEmpty");
+    public static string OpsNothingSelected => L("OpsNothingSelected");
+    public static string OpsCancelSent => L("OpsCancelSent");
+    public static string OpsCannotCancel => L("OpsCannotCancel");
+    public static string OpsReconcileStarted => L("OpsReconcileStarted");
+    public static string OpsCannotReconcile => L("OpsCannotReconcile");
 
-    public static string OpStatusLabel => T("&Stan operacji:", "Operation &status:");
+    public static string OpStatusLabel => L("OpStatusLabel");
     public static string OpStatusName => NameOf(OpStatusLabel);
-    public static string OpProgressName => T("Postęp operacji", "Operation progress");
-    public static string OpCancelTask => T("&Anuluj zadanie", "&Cancel task");
+    public static string OpProgressName => L("OpProgressName");
+    public static string OpCancelTask => L("OpCancelTask");
     public static string OpCancelTaskName => Plain(OpCancelTask);
 }

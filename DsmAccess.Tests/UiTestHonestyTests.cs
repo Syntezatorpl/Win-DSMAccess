@@ -187,7 +187,8 @@ public sealed class OwnedFolderTests : IDisposable
         Assert.True(folder.IsOwned());
         Assert.StartsWith(_parent, folder.Path, StringComparison.OrdinalIgnoreCase);
         Assert.StartsWith(OwnedFolder.Prefix, Path.GetFileName(folder.Path), StringComparison.Ordinal);
-        Assert.Equal("{ \"uiLanguage\": \"pl\" }", File.ReadAllText(Path.Combine(folder.Path, "DSMAccess", "settings.json")));
+        // The check for updates at start is off: the started program never asks GitHub and no update window covers the tested one.
+        Assert.Equal("{ \"uiLanguage\": \"pl\", \"checkForUpdatesAtStartup\": false }", File.ReadAllText(Path.Combine(folder.Path, "DSMAccess", "settings.json")));
 
         Assert.True(folder.Delete());
         Assert.False(Directory.Exists(folder.Path));

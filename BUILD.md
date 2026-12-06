@@ -8,6 +8,7 @@ This file is for people who build DSM Access for Windows from source or prepare 
 - The .NET 10 SDK, version 10.0.404 or a later 10.0 feature band. `global.json` pins it (`rollForward: latestFeature`, no prerelease
   SDKs). If `dotnet --list-sdks` lists no 10.0 SDK, the `dotnet` on your PATH is older and cannot build `net10.0-windows`.
 - Windows 10 or Windows 11, x64. Building and running the program need no administrator rights.
+- For the installer only: Inno Setup 6.7 or later (https://jrsoftware.org/isdl.php). CI builds the installer with Inno Setup 6.7.1.
 - Target frameworks: `net10.0` for DsmAccess.Core, `net10.0-windows` for the program and the tests. .NET 10 is a long-term support
   release, supported until 2028-11-14; .NET 8 and .NET 9 reached the end of support on 2026-11-10
   (source: https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json).
@@ -18,7 +19,8 @@ This file is for people who build DSM Access for Windows from source or prepare 
 
 - `DsmAccess.Core`: the DSM API client and the services of the modules, networking, TLS, QuickConnect, credential storage and file
   transfers. It has no user interface.
-- `DsmAccess.WinForms`: the program, `dsm-access.exe`, with its windows and its Polish and English texts (`Strings*.cs`).
+- `DsmAccess.WinForms`: the program, `dsm-access.exe`, with its windows. Its texts are in the language files `Languages/en.ini` and
+  `Languages/pl.ini`, built into `dsm-access.dll` and read through the `Strings` class (`Strings*.cs`); see [TRANSLATING.md](TRANSLATING.md).
 - `DsmAccess.Tests`: xUnit tests for both. The project sets `UseWPF` only to get the managed UI Automation client; the program itself uses
   Windows Forms only.
 
@@ -52,7 +54,7 @@ dotnet test -c Release --no-build --filter "Category!=UI"
 ```
 
 DsmAccess.Core and DsmAccess.WinForms treat compiler warnings as errors. The filtered test run is the standard check before every commit;
-it needs no desktop session. GitHub runs the same three commands on Windows Server 2025 for every pull request and every push to `main`
+it needs no desktop session. GitHub runs the same three commands on Windows Server 2025 for every pull request and every push to `main` or `beta`
 (`.github/workflows/ci.yml`); it does not run the UI tests. What the filtered test run does on the computer:
 
 - Temporary folders: a test gets an empty folder `%TEMP%\dsmaccess-tests-<32 hex digits>` with an owner marker file next to it
@@ -107,8 +109,9 @@ manual step.
 
 ## Release package
 
-A release is one framework-dependent ZIP package for Windows x64. It contains no .NET runtime files: users install the .NET Desktop
-Runtime 10.0 for x64 themselves, as described under "Requirements" in [README.md](README.md). No self-contained package is published.
+A release is one framework-dependent ZIP package for Windows x64 and an installer of the same files (see "Installer"). Neither contains
+.NET runtime files: users install the .NET Desktop Runtime 10.0 for x64 themselves, as described under "Requirements" in
+[README.md](README.md), or let the installer download it. No self-contained package is published.
 
 ```powershell
 dotnet publish DsmAccess.WinForms -c Release -r win-x64 --self-contained false -p:ContinuousIntegrationBuild=true -o <out>
@@ -146,7 +149,93 @@ Release checklist:
 Compress-Archive -Path <out>\* -DestinationPath Win-DSMAccess_1.0.0_x64.zip
 ```
 
+12. Build the installer from the same output folder, so that it holds the same files as the ZIP file (see "Installer"):
+
+```powershell
+.\installer\build-installer.ps1 -PublishDir <out>
+```
+
+13. On a computer or virtual machine without the .NET Desktop Runtime 10.0, as a standard user and with a screen reader: run the
+   installer, leave the runtime option on, accept the UAC prompt of Microsoft's installer, and start the program from the last page.
+   Then uninstall it in the list of installed apps in Windows Settings. CI installs only silently, with administrator rights and
+   without a screen reader.
+14. Attach the ZIP file and the installer to the release, with the names above: the update check of the program looks for exactly these
+   names, and it installs a file only when GitHub gives a SHA-256 digest for it (GitHub computes it for every uploaded file).
+15. The tag is `v<version>`, for example `v1.1.0`. The update check reads CHANGELOG.md from that tag and shows the sections whose heading
+   is `## <version> (<date>)` for every version after the user's, so a released version must have its own heading there, not
+   "Unreleased".
+
+### Beta releases
+
+A beta is a test version for users who choose the beta update channel in the program settings. It is prepared on the `beta` branch:
+
+- The version has a pre-release part, for example `<Version>1.1.0-beta.1</Version>`, and CHANGELOG.md has a section
+  `## 1.1.0-beta.1 (<date>)`.
+- The tag is `v1.1.0-beta.1` on the `beta` branch, and the GitHub release is marked "Set as a pre-release". Its files have the same
+  names as in a release: `Win-DSMAccess_1.1.0-beta.1_x64.zip` and `Win-DSMAccess_1.1.0-beta.1_x64_setup.exe`.
+- The stable channel never offers a pre-release or a version with a pre-release part. The beta channel offers the newest of both, so a
+  beta user gets 1.1.0 after 1.1.0-beta.2 (Semantic Versioning order).
+- CI runs for every push to `beta` as for `main`.
+
+### Trying an update without publishing a release
+
+`DSMACCESS_UPDATE_SOURCE` points the program to a test server on this computer, `http://127.0.0.1:<port>/` or
+`http://localhost:<port>/`, instead of GitHub; `off` turns updates off. The server answers like the GitHub API under that address:
+`releases` (the list of releases, with `browser_download_url` addresses under the same address and `digest` values
+`sha256:<hex>`), `contents/CHANGELOG.md?ref=<tag>` (the raw file) and the files themselves. Publish two versions with
+`-p:Version=<version>` (and, for an installed copy, build their installers with `ISCC.exe /DAppVersion=<version> /DPublishDir=<out>`),
+install or extract the older one and start it with the variable set. The UI tests turn the check at start off in their settings file.
+
+## Installer
+
+`installer\DsmAccess.iss` is an Inno Setup script for an installer of the same framework-dependent program.
+`installer\build-installer.ps1` builds it:
+
+```powershell
+.\installer\build-installer.ps1
+```
+
+- Without `-PublishDir`, the script publishes with the command under "Release package" into a new temporary folder, deletes the folder
+  afterwards, and undoes the change to the lock files when they had no other changes. With `-PublishDir <out>` it packages an existing
+  publish folder and runs no publish. It refuses a self-contained publish.
+- The version comes from `<Version>` in `Directory.Build.props`. The installer is
+  `artifacts\installer\Win-DSMAccess_<version>_x64_setup.exe` (ignored by Git), or the same name in the folder given with `-OutputDir`.
+- The script finds `ISCC.exe` on the PATH or in the usual folders of Inno Setup 7 and 6. `-Iscc <path>` names another one.
+
+What the installer does:
+
+- It installs for the current Windows user only, without administrator rights (`PrivilegesRequired=lowest`): the program goes into
+  `%LOCALAPPDATA%\Programs\DSM Access`, the uninstall entry into `HKCU`, the shortcut into the user's Start menu, and on request a
+  shortcut onto the desktop. It runs on Windows 10 version 1607 or later, x64 only. Its language is Polish on a Polish system and
+  English otherwise, like the program. Its own texts, beyond the standard messages of Inno Setup, are in `installer/Languages/en.isl`
+  and `pl.isl` (UTF-8 with a BOM, CRLF).
+- It looks for a release 10.0.x of both `Microsoft.NETCore.App` and `Microsoft.WindowsDesktop.App` in the one folder where the .NET host
+  of an x64 program looks: `DOTNET_ROOT_X64` or else `DOTNET_ROOT` when set, otherwise the location registered under
+  `HKLM\SOFTWARE\dotnet\Setup\InstalledVersions\x64` (32-bit registry view), otherwise `%ProgramFiles%\dotnet`. Like the host, it does
+  not look further when that folder lacks the runtime. A preview and a version folder without its `.deps.json` do not count.
+- When the runtime is missing, the task "installruntime" (on by default, also in silent installations) downloads
+  `https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe`, Microsoft's link to the newest 10.0 release. Setup runs the file
+  only if `Get-AuthenticodeSignature` in Windows PowerShell reports a valid signature of Microsoft Corporation. It runs it with
+  `/install /passive /norestart` (`/quiet` in a silent installation); that installer asks for administrator rights itself. Afterwards
+  Setup looks for the runtime again instead of trusting the exit code. Exit code 3010 makes Setup ask for a restart at the end.
+- A download, signature or installation that fails leaves the runtime out and says so; DSM Access is installed anyway, and the last
+  page offers to open https://dotnet.microsoft.com/download/dotnet/10.0 instead of starting the program.
+- A running `dsm-access.exe` is closed through the Restart Manager after the user agrees, and is not started again.
+- The uninstaller removes the program folder, the shortcuts and the uninstall entry. `%APPDATA%\DSMAccess`, the items in Windows
+  Credential Manager and the .NET runtime stay.
+- Setup always writes a log, `Setup Log <date> #<number>.txt` in `%TEMP%`.
+
+The CI job "Installer" (`.github/workflows/ci.yml`) builds the installer and installs it silently twice for the runner's user:
+
+1. With the runner's .NET: it checks the program folder, the Start menu shortcut, the uninstall entry and that Setup found the runtime,
+   then uninstalls the program and checks that all three are gone.
+2. Without the .NET 10.0 runtimes, which the job removes from the runner first: Setup must download Microsoft's installer, find a valid
+   signature, run it and find the runtime afterwards, and `dsm-access.exe` must then start and keep running.
+
+The job keeps the installer as a workflow artifact for 14 days. The interactive wizard, the UAC prompt and a screen reader are checked
+by hand (step 13 of the release checklist).
+
 ## Code signing
 
-No code signing is set up. `dsm-access.exe` is not signed (`Get-AuthenticodeSignature` reports `NotSigned`), so SmartScreen may warn on
-first start. Signing would need a code signing certificate. Do not describe a binary as signed.
+No code signing is set up. `dsm-access.exe` and the installer are not signed (`Get-AuthenticodeSignature` reports `NotSigned`), so
+SmartScreen may warn on first start. Signing would need a code signing certificate. Do not describe a binary as signed.
